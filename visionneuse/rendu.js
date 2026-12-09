@@ -21,6 +21,11 @@ export const HDRIS = { studio: 'Studio intégré', ...Object.fromEntries(Object.
 
 export const TONE_MAPPINGS = { AgX: THREE.AgXToneMapping, ACESFilmic: THREE.ACESFilmicToneMapping, Neutral: THREE.NeutralToneMapping };
 
+// Ce qu'une ambiance change : colorimétrie, environnement et lumières. Le reste (mesures, repères,
+// points d'intérêt, vigne) est commun à toutes les ambiances.
+export const CLES_AMBIANCE = ['toneMapping', 'exposition', 'saturation', 'contraste', 'luminosite', 'nettete', 'grain', 'hdri', 'lumieres'];
+export const partAmbiance = (r) => Object.fromEntries(CLES_AMBIANCE.filter((k) => r?.[k] !== undefined).map((k) => [k, structuredClone(r[k])]));
+export const partCommune = (r) => Object.fromEntries(Object.entries(r ?? {}).filter(([k]) => !CLES_AMBIANCE.includes(k)).map(([k, v]) => [k, structuredClone(v)]));
 export const RENDU_DEFAUT = {
   toneMapping: 'AgX',
   exposition: 1,

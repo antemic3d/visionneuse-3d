@@ -79,6 +79,10 @@ dans l'autre selon la bascule.
 l'éditeur, « Utiliser cette vue comme image de chargement » (section Démo client) capture la vue actuelle,
 l'envoie sur GitHub et republie les JSON.
 
+Ambiances (`variantes`) : chaque ambiance ne porte que la colorimétrie (`toneMapping`, `exposition`,
+`saturation`, `contraste`, `luminosite`, `nettete`, `grain`), l'environnement (`hdri`) et les `lumieres`.
+Mesures, repères, points d'intérêt et vigne viennent toujours de `rendu`, communs à toutes les ambiances.
+
 `vueMesures` règle le mode Mesure : `{ "vue": "face", "bloquee": true }`. `vue` est un nom de `vues`, une vue
 `{ position, cible }` ou `null` (la caméra reste où elle est) ; `bloquee` vaut `true` par défaut, donc la
 caméra est figée dès qu'on clique sur Mesure. Une vue de `vues` peut aussi porter `"bloquee": true`.

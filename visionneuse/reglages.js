@@ -120,7 +120,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       </div>
       <label class="ligne">Nouvelle <input type="text" id="rg-v-nom" placeholder="Nom, ex. Midi"></label>
       <div class="boutons"><button id="rg-v-ajout">Enregistrer comme nouvelle ambiance</button></div>
-      <p class="aide">Une ambiance mémorise tout le rendu. Le client passe de l'une à l'autre avec le bouton soleil des outils ; ★ = ambiance affichée à l'ouverture.</p>
+      <p class="aide">Une ambiance mémorise la colorimétrie, l'environnement (HDRI) et les lumières ; mesures, repères, points d'intérêt et vigne sont communs à toutes les ambiances. Le client passe de l'une à l'autre avec le bouton soleil des outils ; ★ = ambiance affichée à l'ouverture.</p>
     </fieldset>
     <fieldset><legend>Colorimétrie</legend>
       <label class="ligne">Tone mapping <select data-k="toneMapping">${Object.keys(TONE_MAPPINGS).map((k) => `<option>${k}</option>`).join('')}</select></label>

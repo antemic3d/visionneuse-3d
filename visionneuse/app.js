@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRenderer, ProductStage } from './core/product-loader.js';
-import { Rendu, RENDU_DEFAUT } from './rendu.js';
+import { Rendu, RENDU_DEFAUT, partAmbiance, partCommune } from './rendu.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('embed') === '1') document.body.classList.add('integre');
@@ -79,7 +79,7 @@ try {
   // Ambiances (config.variantes) : celle d'ouverture fixe le rendu de départ
   else if (config.variantes?.length) {
     const v = config.variantes.find((x) => x.id === config.varianteActive) ?? config.variantes[0];
-    config.rendu = v.rendu;
+    config.rendu = { ...(config.rendu ?? {}), ...partAmbiance(v.rendu) };   // l'ambiance ne remplace que lumière et couleurs
     config.varianteCourante = v.id;
   }
 } catch { /* bloc absent ou invalide */ }
@@ -717,8 +717,9 @@ function fermerAmbiances() { boiteAmbiances.hidden = true; btnAmbiances.setAttri
 async function choisirAmbiance(id) {
   const v = config.variantes?.find((x) => x.id === id);
   if (!v) return;
+  const commun = partCommune(rendu.etat);   // mesures, repères, points, vigne : inchangés d'une ambiance à l'autre
   rendu.etat = structuredClone(RENDU_DEFAUT);
-  await rendu.appliquer(structuredClone(v.rendu));
+  await rendu.appliquer({ ...commun, ...partAmbiance(v.rendu) });
   config.varianteCourante = id;
   majAmbiances();
   window.dispatchEvent(new CustomEvent('visionneuse:rendu', { detail: { ambiance: id } }));
