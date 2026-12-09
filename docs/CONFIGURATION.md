@@ -72,6 +72,12 @@ dans l'autre selon la bascule.
 - `vue` : clé de `vues` vers laquelle la caméra se déplace, ou vue propre au point
   `{ "position": [x, y, z], "cible": [x, y, z] }` (la cible est le pivot de la caméra), ou `null` (la caméra ne bouge pas).
   Les points sont numérotés dans l'ordre de la liste.
+- `vueBloquee` : `true` fige la caméra sur la vue du point (ni rotation, ni déplacement, ni zoom) ;
+  elle redevient libre à la fermeture du point, au choix d'une autre vue ou à la réinitialisation.
+
+`vueMesures` règle le mode Mesure : `{ "vue": "face", "bloquee": true }`. `vue` est un nom de `vues`, une vue
+`{ position, cible }` ou `null` (la caméra reste où elle est) ; `bloquee` vaut `true` par défaut, donc la
+caméra est figée dès qu'on clique sur Mesure. Une vue de `vues` peut aussi porter `"bloquee": true`.
 
 Dans l'éditeur, la section « Points d'intérêt : contenu, emplacement, vue » permet de créer, supprimer et
 réordonner les points, de modifier leurs textes, de les placer d'un clic sur le modèle (ou avec les flèches

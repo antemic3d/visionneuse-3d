@@ -184,3 +184,7 @@ body.integre .marque { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* caméra bloquée sur une vue : plus de geste possible, on le montre */
+body.camera-bloquee canvas { cursor: default; }
+body.camera-bloquee #aide-geste { display: none; }

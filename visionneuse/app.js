@@ -613,7 +613,8 @@ function activerPoint(id) {
   const p = config.points.find((x) => x.id === id);
   if (p?.etat === 'ouvert' && anim.cible !== ouvertT) deployer(true);
   appliquerEtat();
-  if (p?.vue) allerVue(p.vue);
+  if (p?.vue) allerVue(p.vue, false, !!p.vueBloquee, 'point');
+  else if (verrou.source === 'point') { bloquerCamera(false); if (etat.cotes) entrerMesures(); }
   window.dispatchEvent(new CustomEvent('visionneuse:point', { detail: id }));
 }
 
@@ -631,9 +632,20 @@ function vueCible(id) {
   }
   return { position: new THREE.Vector3(...v.position), cible: new THREE.Vector3(...v.cible) };
 }
-function allerVue(id, immediat = false) {
+// Verrou de caméra : ni rotation, ni déplacement, ni zoom (vue « bloquée » d'un point ou du mode Mesure)
+const verrou = { actif: false, source: null };
+function bloquerCamera(oui, source = null) {
+  verrou.actif = !!oui;
+  verrou.source = oui ? source : null;
+  controls.enableRotate = controls.enablePan = controls.enableZoom = !oui;
+  document.body.classList.toggle('camera-bloquee', !!oui);
+}
+// bloquee : true / false ; non précisé = réglage "bloquee" de la vue nommée, sinon libre
+function allerVue(id, immediat = false, bloquee, source = 'vue') {
   const v = vueCible(id);
   if (!v) return;
+  const fige = bloquee ?? (typeof id === 'string' && config.vues?.[id]?.bloquee === true);
+  bloquerCamera(fige, source);
   // écran en portrait : on recule pour garder le même cadrage horizontal
   const k = camera.aspect < 1.2 ? Math.min(2.3, 1.2 / camera.aspect) : 1;
   v.position.sub(v.cible).multiplyScalar(k).add(v.cible);
@@ -724,7 +736,19 @@ for (const b of document.querySelectorAll('.niveau')) {
     appliquerEtat();
   });
 }
-$('#cotes').addEventListener('click', () => { etat.cotes = !etat.cotes; appliquerEtat(); });
+// Mode Mesure : vue dédiée (config.vueMesures.vue, sinon la vue actuelle), caméra bloquée par défaut
+function entrerMesures() {
+  const vm = config.vueMesures ?? {};
+  const fige = vm.bloquee !== false;
+  if (vm.vue) allerVue(vm.vue, false, fige, 'mesures');
+  else bloquerCamera(fige, 'mesures');
+}
+$('#cotes').addEventListener('click', () => {
+  etat.cotes = !etat.cotes;
+  appliquerEtat();
+  if (etat.cotes) entrerMesures();
+  else if (verrou.source === 'mesures') bloquerCamera(false);
+});
 $('#reinit').addEventListener('click', () => {
   for (const n of Object.values(niveaux)) n.bascule = false;
   etat.cotes = false;
@@ -831,7 +855,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles };
+window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

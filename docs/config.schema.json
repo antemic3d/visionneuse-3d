@@ -297,6 +297,10 @@
               "ferme",
               "ouvert"
             ]
+          },
+          "vueBloquee": {
+            "type": "boolean",
+            "description": "Caméra figée (ni rotation, ni déplacement, ni zoom) sur la vue du point"
           }
         }
       }
@@ -334,6 +338,10 @@
           },
           "decalage": {
             "$ref": "#/$defs/vec3"
+          },
+          "bloquee": {
+            "type": "boolean",
+            "description": "Caméra figée quand on choisit cette vue"
           }
         }
       }
@@ -791,6 +799,43 @@
         },
         "edition": {
           "type": "string"
+        }
+      }
+    },
+    "vueMesures": {
+      "type": "object",
+      "description": "Mode Mesure : vue de la caméra et blocage",
+      "properties": {
+        "vue": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "position",
+                "cible"
+              ],
+              "properties": {
+                "position": {
+                  "$ref": "#/$defs/vec3"
+                },
+                "cible": {
+                  "$ref": "#/$defs/vec3"
+                }
+              }
+            }
+          ],
+          "description": "Nom d'une vue de config.vues, vue propre au point { position, cible } (cible = pivot), ou null"
+        },
+        "bloquee": {
+          "type": "boolean",
+          "default": true,
+          "description": "Caméra figée en mode Mesure (vrai par défaut)"
         }
       }
     }

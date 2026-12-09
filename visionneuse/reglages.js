@@ -69,11 +69,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (Array.isArray(b.variantes)) { config.variantes = b.variantes; config.varianteActive = b.varianteActive; config.varianteCourante = b.varianteCourante; }
     }
     if (Array.isArray(b?.points)) { config.points = b.points; window.visionneuse?.construirePoints?.(); }
+    if (b?.vueMesures) config.vueMesures = b.vueMesures;
   } catch { /* stockage indisponible */ }
 
   // historique : chaque modification validée est mémorisée (Annuler / Rétablir, Ctrl+Z / Ctrl+Y)
   const hist = { pile: [], i: -1, minuteur: null };
-  const instantane = () => JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, points: config.points ?? [] });
+  const instantane = () => JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null });
   function memoriser() {
     clearTimeout(hist.minuteur);
     hist.minuteur = setTimeout(() => {
@@ -88,7 +89,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   const sauver = (avecHisto = true) => {
     try {
-      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [] }));
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null }));
     } catch { /* */ }
     if (avecHisto) memoriser();
   };
@@ -153,6 +154,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <p class="aide" id="rg-pt-ancre"></p>
         <p class="sous-titre">Vue caméra</p>
         <label class="ligne">Vue <select id="rg-pt-vue"></select></label>
+        <label class="ligne">Bloquer <span><input type="checkbox" id="rg-pt-bloquee"> caméra figée sur cette vue</span></label>
         <div class="boutons"><button id="rg-pt-pivot" class="principal">Définir la vue : cliquer le pivot</button><button id="rg-pt-apercu">Aperçu</button></div>
         <p class="aide">Cadre la vue à la souris, clique « Définir la vue », puis clique sur le modèle : le point cliqué devient le pivot de la caméra, qui garde sa position actuelle. Échap annule.</p>
         <label class="ligne">Effets <input type="text" data-pt="effets" placeholder="vigneOpaque, niveau:rognage"></label>
@@ -186,6 +188,11 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <p class="sous-titre">Vignettes de texte</p>
         ${['X', 'Y', 'Z'].map((a) => curseur(`mesures.${f}Etiquette${a}`, `Position ${a}`, -1, 1, 0.005)).join('')}
       </details>`).join('')}
+      <p class="sous-titre">Vue des mesures</p>
+      <label class="ligne">Vue <select id="rg-vm-vue"></select></label>
+      <label class="ligne">Bloquer <span><input type="checkbox" id="rg-vm-bloquee"> caméra figée en mode Mesure</span></label>
+      <div class="boutons"><button id="rg-vm-pivot" class="principal">Définir la vue : cliquer le pivot</button><button id="rg-vm-apercu">Aperçu</button></div>
+      <div class="statut" id="rg-vm-statut"></div>
       <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement. Les positions des vignettes déplacent le texte seul, sans bouger le trait.</p>
       <label class="ligne">Vignette : fond <input type="color" data-k="mesures.etiquetteFond"></label>
       <label class="ligne">Vignette : texte <input type="color" data-k="mesures.etiquetteTexte"></label>
@@ -529,6 +536,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     await rendu.appliquer(s.rendu);
     config.variantes = s.variantes; config.varianteActive = s.varianteActive;
     if (Array.isArray(s.points)) { config.points = s.points; window.visionneuse?.construirePoints?.(); }
+    if (s.vueMesures) config.vueMesures = s.vueMesures; else delete config.vueMesures;
     sauver(false);
     remplir();
     window.visionneuse?.majAmbiances?.();
@@ -802,7 +810,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     const p = pointCourant();
     $('#rg-pt-detail').hidden = !p;
     for (const id of ['rg-pt-haut', 'rg-pt-bas', 'rg-pt-suppr']) $(`#${id}`).disabled = !p;
-    if (!p) { tcPt.detach(); return; }
+    if (!p) { tcPt.detach(); remplirVueMesures(); return; }
     for (const i of el.querySelectorAll('[data-pt]')) {
       if (document.activeElement === i) continue;
       const v = p[i.dataset.pt];
@@ -810,13 +818,29 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     }
     remplirXyz(p);
     const vs = $('#rg-pt-vue');
-    vs.innerHTML = '<option value="">Aucune (la caméra ne bouge pas)</option>'
-      + Object.entries(config.vues ?? {}).map(([k, v]) => `<option value="${k}">Vue « ${v.libelle ?? k} »</option>`).join('')
-      + '<option value="__perso">Vue propre au point</option>';
+    vs.innerHTML = optionsVues('Aucune (la caméra ne bouge pas)');
     vs.value = p.vue && typeof p.vue === 'object' ? '__perso' : (p.vue ?? '');
+    $('#rg-pt-bloquee').checked = !!p.vueBloquee;
+    $('#rg-pt-bloquee').disabled = !p.vue;
+    remplirVueMesures();
     const roles = Object.keys(config.roles ?? {}).map((r) => `surbrillance:${r}`);
     $('#rg-pt-effets').textContent = `Séparés par des virgules : vigneOpaque, solCoupe, ${Object.keys(V?.niveaux ?? {}).map((n) => `niveau:${n}`).join(', ')}${roles.length ? `, ${roles.join(', ')}` : ''}.`;
     majGizmoPt();
+  }
+  const optionsVues = (vide) => `<option value="">${vide}</option>`
+    + Object.entries(config.vues ?? {}).map(([k, v]) => `<option value="${k}">Vue « ${v.libelle ?? k} »</option>`).join('')
+    + '<option value="__perso">Vue propre (pivot cliqué)</option>';
+  function remplirVueMesures() {
+    const vm = config.vueMesures ?? {}, sel = $('#rg-vm-vue');
+    sel.innerHTML = optionsVues('Aucune (la caméra reste où elle est)');
+    sel.value = vm.vue && typeof vm.vue === 'object' ? '__perso' : (vm.vue ?? '');
+    $('#rg-vm-bloquee').checked = vm.bloquee !== false;
+  }
+  function majVueMesures(modif) {
+    config.vueMesures = { vue: null, bloquee: true, ...(config.vueMesures ?? {}), ...modif };
+    sauver();
+    remplirVueMesures();
+    if (V?.etat?.cotes) V.entrerMesures?.();
   }
   function sauverPts(reconstruire = true) {
     if (reconstruire) V?.construirePoints?.();
@@ -829,6 +853,9 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   function modeCanvas(m) {
     modeClic = m;
+    if (m === 'pivot' || m === 'pivotMesures') V?.bloquerCamera?.(false);   // cadrage libre avant le clic
+    $('#rg-vm-pivot').classList.toggle('actif', m === 'pivotMesures');
+    $('#rg-vm-statut').textContent = m === 'pivotMesures' ? 'Cadre la vue, puis clique sur le modèle : ce point deviendra le pivot (Échap pour annuler).' : '';
     canvas.style.cursor = m ? 'crosshair' : '';
     $('#rg-pt-placer').classList.toggle('actif', m === 'placer');
     $('#rg-pt-pivot').classList.toggle('actif', m === 'pivot');
@@ -846,6 +873,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     const visible = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
     const hit = ray.intersectObject(stage.root, true).find((h) => visible(h.object));
     if (!hit) { statutPt('Aucune pièce sous le clic : vise le modèle.'); return; }
+    if (modeClic === 'pivotMesures') {
+      modeCanvas(null);
+      majVueMesures({ vue: { position: arrondi(camera.position), cible: arrondi(hit.point) } });
+      $('#rg-vm-statut').textContent = 'Vue des mesures enregistrée.';
+      return;
+    }
     const p = pointCourant();
     if (!p) return;
     if (modeClic === 'placer') {
@@ -857,7 +890,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       p.vue = { position: arrondi(camera.position), cible: arrondi(hit.point) };
       modeCanvas(null);
       sauverPts(false);
-      V?.allerVue?.(p.vue);
+      V?.allerVue?.(p.vue, false, !!p.vueBloquee, 'point');
       statutPt('Vue enregistrée : pivot sur le point cliqué, caméra à sa position actuelle.');
     }
   });
@@ -892,9 +925,25 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     if (e.target.value === '__perso') { if (!(p.vue && typeof p.vue === 'object')) modeCanvas('pivot'); return; }
     p.vue = e.target.value || null;
     sauverPts(false);
-    if (p.vue) V?.allerVue?.(p.vue);
+    if (p.vue) V?.allerVue?.(p.vue, false, !!p.vueBloquee, 'point');
   });
   $('#rg-pt-pivot').addEventListener('click', () => modeCanvas(modeClic === 'pivot' ? null : 'pivot'));
+  $('#rg-pt-bloquee').addEventListener('change', (e) => {
+    const p = pointCourant();
+    if (!p) return;
+    p.vueBloquee = e.target.checked;
+    sauverPts(false);
+    if (p.vue && V?.etat?.point === p.id) V.allerVue(p.vue, false, p.vueBloquee, 'point');
+  });
+  $('#rg-vm-vue').addEventListener('change', (e) => {
+    if (e.target.value === '__perso') { if (!(config.vueMesures?.vue && typeof config.vueMesures.vue === 'object')) modeCanvas('pivotMesures'); return; }
+    majVueMesures({ vue: e.target.value || null });
+  });
+  $('#rg-vm-bloquee').addEventListener('change', (e) => majVueMesures({ bloquee: e.target.checked }));
+  $('#rg-vm-pivot').addEventListener('click', () => modeCanvas(modeClic === 'pivotMesures' ? null : 'pivotMesures'));
+  $('#rg-vm-apercu').addEventListener('click', () => {
+    if (!V?.etat?.cotes) document.querySelector('#cotes')?.click(); else V.entrerMesures?.();
+  });
   $('#rg-pt-placer').addEventListener('click', () => modeCanvas(modeClic === 'placer' ? null : 'placer'));
   $('#rg-pt-apercu').addEventListener('click', () => { const p = pointCourant(); if (p) V?.activerPoint?.(p.id); });
   $('#rg-pt-ajout').addEventListener('click', () => {
