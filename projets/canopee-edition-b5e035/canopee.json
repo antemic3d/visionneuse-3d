@@ -243,7 +243,7 @@
         "point": [
           -1.2,
           1.42,
-          0.0
+          0
         ]
       },
       "effets": [],
@@ -284,7 +284,7 @@
         "texte": "105 cm ou plus",
         "de": [
           0.26,
-          0.0,
+          0,
           0.12
         ],
         "a": [
@@ -298,12 +298,12 @@
       {
         "texte": "6 m",
         "de": [
-          -3.0,
+          -3,
           1.66,
           0.55
         ],
         "a": [
-          3.0,
+          3,
           1.66,
           0.55
         ]
@@ -341,7 +341,7 @@
       "libelle": "Face",
       "position": [
         0,
-        1.0,
+        1,
         6.6
       ],
       "cible": [
@@ -354,7 +354,7 @@
       "libelle": "Module",
       "position": [
         0.9,
-        1.0,
+        1,
         1.35
       ],
       "cible": [
@@ -408,10 +408,33 @@
   "vueInitiale": "generale",
   "rendu": {
     "toneMapping": "ACESFilmic",
-    "exposition": 0.75,
-    "saturation": 1.48,
+    "exposition": 1.43,
+    "saturation": 0.29,
     "contraste": 0.85,
     "luminosite": 0.97,
+    "nettete": 0,
+    "grain": 0,
+    "vigne": {
+      "opacite": 1
+    },
+    "points": {
+      "fond": "#ffffff",
+      "texte": "#000000",
+      "bordure": null,
+      "police": "Geist"
+    },
+    "mesures": {
+      "epaisseur": 0.006,
+      "ecartementX": 0,
+      "ecartementY": 0,
+      "ecartementZ": 0,
+      "opaciteVigne": 0.12,
+      "couleur": "#1d1d1b",
+      "etiquetteFond": "#1d1d1b",
+      "etiquetteTexte": "#ffffff",
+      "etiquetteBordure": "#1d1d1b",
+      "etiquettePolice": "Geist"
+    },
     "hdri": {
       "nom": "sunset",
       "intensite": 0.98,
@@ -464,6 +487,167 @@
         "saturation": 1.48,
         "contraste": 0.85,
         "luminosite": 0.97,
+        "nettete": 0,
+        "grain": 0,
+        "vigne": {
+          "opacite": 1
+        },
+        "points": {
+          "fond": "#ffffff",
+          "texte": "#000000",
+          "bordure": null,
+          "police": "Geist"
+        },
+        "mesures": {
+          "epaisseur": 0.006,
+          "ecartementX": 0,
+          "ecartementY": 0,
+          "ecartementZ": 0,
+          "opaciteVigne": 0.12,
+          "couleur": "#1d1d1b",
+          "etiquetteFond": "#1d1d1b",
+          "etiquetteTexte": "#ffffff",
+          "etiquetteBordure": "#1d1d1b",
+          "etiquettePolice": "Geist"
+        },
+        "hdri": {
+          "nom": "sunset",
+          "intensite": 0.98,
+          "rotation": 269,
+          "fond": "ciel",
+          "flou": 0.51
+        },
+        "lumieres": [
+          {
+            "id": "soleil",
+            "nom": "Soleil",
+            "type": "soleil",
+            "couleur": "#ffffff",
+            "intensite": 1.6,
+            "position": [
+              -3,
+              6,
+              4
+            ],
+            "ombre": true
+          },
+          {
+            "id": "ponctuelle-mxf1umsj",
+            "nom": "Ponctuelle 1",
+            "type": "ponctuelle",
+            "couleur": "#e1decb",
+            "intensite": 40.5,
+            "position": [
+              0.21,
+              3.271,
+              -0.301
+            ],
+            "ombre": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "amb-mxg0yko8",
+      "nom": "AMBIANCE 1",
+      "rendu": {
+        "toneMapping": "ACESFilmic",
+        "exposition": 0.75,
+        "saturation": 1.48,
+        "contraste": 0.85,
+        "luminosite": 0.97,
+        "nettete": 0,
+        "grain": 0,
+        "vigne": {
+          "opacite": 1
+        },
+        "points": {
+          "fond": "#ffffff",
+          "texte": "#000000",
+          "bordure": null,
+          "police": "Geist"
+        },
+        "mesures": {
+          "epaisseur": 0.006,
+          "ecartementX": 0,
+          "ecartementY": 0,
+          "ecartementZ": 0,
+          "opaciteVigne": 0.12,
+          "couleur": "#1d1d1b",
+          "etiquetteFond": "#1d1d1b",
+          "etiquetteTexte": "#ffffff",
+          "etiquetteBordure": "#1d1d1b",
+          "etiquettePolice": "Geist"
+        },
+        "hdri": {
+          "nom": "sunset",
+          "intensite": 0.98,
+          "rotation": 269,
+          "fond": "ciel",
+          "flou": 0.51
+        },
+        "lumieres": [
+          {
+            "id": "soleil",
+            "nom": "Soleil",
+            "type": "soleil",
+            "couleur": "#ffffff",
+            "intensite": 1.6,
+            "position": [
+              -3,
+              6,
+              4
+            ],
+            "ombre": true
+          },
+          {
+            "id": "ponctuelle-mxf1umsj",
+            "nom": "Ponctuelle 1",
+            "type": "ponctuelle",
+            "couleur": "#e1decb",
+            "intensite": 40.5,
+            "position": [
+              0.21,
+              3.271,
+              -0.301
+            ],
+            "ombre": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "amb-mxg0ywc0",
+      "nom": "AMBIANCE 2",
+      "rendu": {
+        "toneMapping": "ACESFilmic",
+        "exposition": 1.43,
+        "saturation": 0.29,
+        "contraste": 0.85,
+        "luminosite": 0.97,
+        "nettete": 0,
+        "grain": 0,
+        "vigne": {
+          "opacite": 1
+        },
+        "points": {
+          "fond": "#ffffff",
+          "texte": "#000000",
+          "bordure": null,
+          "police": "Geist"
+        },
+        "mesures": {
+          "epaisseur": 0.006,
+          "ecartementX": 0,
+          "ecartementY": 0,
+          "ecartementZ": 0,
+          "opaciteVigne": 0.12,
+          "couleur": "#1d1d1b",
+          "etiquetteFond": "#1d1d1b",
+          "etiquetteTexte": "#ffffff",
+          "etiquetteBordure": "#1d1d1b",
+          "etiquettePolice": "Geist"
+        },
         "hdri": {
           "nom": "sunset",
           "intensite": 0.98,
