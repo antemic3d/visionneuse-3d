@@ -87,17 +87,23 @@ controls.maxPolarAngle = Math.PI * 0.62;
 async function fetchWithProgress(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${res.status} ${url}`);
+  // Content-Length peut être la taille COMPRESSÉE (gzip/brotli, ex. GitHub Pages) alors que le
+  // flux lu est décompressé : on accumule les morceaux sans préallouer, et la barre est plafonnée.
   const total = +res.headers.get('content-length') || 0;
-  if (!res.body || !total) return res.arrayBuffer();
+  if (!res.body) return res.arrayBuffer();
   const reader = res.body.getReader();
-  const buf = new Uint8Array(total);
+  const morceaux = [];
   let n = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    buf.set(value, n); n += value.length;
-    $('#progression').style.width = `${Math.round((n / total) * 100)}%`;
+    morceaux.push(value); n += value.length;
+    if (total) $('#progression').style.width = `${Math.min(99, Math.round((n / total) * 100))}%`;
   }
+  const buf = new Uint8Array(n);
+  let o = 0;
+  for (const m of morceaux) { buf.set(m, o); o += m.length; }
+  $('#progression').style.width = '100%';
   return buf.buffer;
 }
 
