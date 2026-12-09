@@ -114,6 +114,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     </div>
     <fieldset><legend>Ambiances</legend>
       <label class="ligne">Ambiance <select id="rg-variantes"></select></label>
+      <label class="ligne">Nom <input type="text" id="rg-v-renom" placeholder="Nom de l'ambiance" aria-label="Renommer l'ambiance choisie"></label>
       <div class="boutons">
         <button id="rg-v-maj">Mettre à jour</button>
         <button id="rg-v-ouverture">Ambiance d'ouverture</button>
@@ -269,8 +270,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <p class="aide">Déplacez la lumière avec les flèches dans la vue 3D.</p>
       </div>
     </fieldset>
-    <fieldset id="rg-pub" hidden><legend>Démo client</legend>
-      <label class="ligne">Jeton GitHub <input type="password" id="rg-jeton" placeholder="github_pat_…" autocomplete="off"></label>
+    <fieldset id="rg-pub" hidden><legend id="rg-pub-titre">Démo client</legend>
+      <label class="ligne"><span id="rg-jeton-libelle">Jeton GitHub</span> <input type="password" id="rg-jeton" placeholder="github_pat_…" autocomplete="off"></label>
       <div class="boutons">
         <button class="principal" id="rg-publier-gh">Enregistrer sur la démo client</button>
         <button id="rg-oublier">Oublier le jeton</button>
@@ -278,7 +279,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       </div>
       <div class="boutons"><button class="principal" id="rg-lien-client">Copier le lien client</button></div>
       <div class="boutons"><button id="rg-apercu">Utiliser cette vue comme image de chargement</button></div>
-      <p class="aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.
+      <p class="aide" id="rg-pub-aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.
         Le lien d'invitation contient le jeton : à envoyer en privé à votre associé ; en l'ouvrant, son éditeur l'enregistre.
         Le lien client ouvre la démo en lecture seule, sans éditeur : c'est celui à envoyer au client.
         L'image de chargement est une capture de la vue actuelle, affichée floutée pendant le chargement (éditeur et client).</p>
@@ -584,14 +585,42 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     }));
     if (!liste.length) { const o = document.createElement('option'); o.textContent = 'Aucune ambiance enregistrée'; o.value = ''; sel.append(o); }
     sel.value = config.varianteCourante ?? liste[0]?.id ?? '';
-    for (const id of ['#rg-v-maj', '#rg-v-ouverture', '#rg-v-suppr']) $(id).disabled = !liste.length;
+    for (const id of ['#rg-v-maj', '#rg-v-ouverture', '#rg-v-suppr', '#rg-v-renom']) $(id).disabled = !liste.length;
+    const choisie = liste.find((v) => v.id === sel.value);
+    if (document.activeElement !== $('#rg-v-renom')) $('#rg-v-renom').value = choisie?.nom ?? '';
   }
+  // renommer l'ambiance choisie : validé par Entrée ou en quittant le champ
+  $('#rg-v-renom').addEventListener('change', (e) => {
+    const v = config.variantes?.find((x) => x.id === $('#rg-variantes').value);
+    const nom = e.target.value.trim();
+    if (!v) return;
+    if (!nom) { e.target.value = v.nom; return; }
+    if (nom === v.nom) return;
+    const ancien = v.nom;
+    v.nom = nom;
+    sauver(); remplirAmbiances(); window.visionneuse?.majAmbiances?.();
+    $('#rg-statut').textContent = `Ambiance « ${ancien} » renommée en « ${nom} ».`;
+  });
+  $('#rg-v-renom').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
   window.addEventListener('visionneuse:rendu', () => { remplir(); sauver(); });
 
   // ---- publication GitHub (démo client) ----
-  const CLE_JETON = 'visionneuse-jeton-github';
   const pub = config.publication;
-  $('#rg-pub').hidden = !pub?.depot;
+  // deux destinations : dépôt GitHub (démo ANTEMIC, jeton) ou site du client (module d'édition, mot de passe)
+  const surSite = !!pub?.serveur;
+  const CLE_JETON = surSite ? `visionneuse-mdp:${location.host}` : 'visionneuse-jeton-github';
+  $('#rg-pub').hidden = !(pub?.depot || surSite);
+  if (surSite) {
+    $('#rg-pub-titre').textContent = 'Site';
+    $('#rg-jeton-libelle').textContent = 'Mot de passe';
+    $('#rg-jeton').placeholder = 'mot de passe de l\u2019éditeur';
+    $('#rg-publier-gh').textContent = 'Enregistrer sur le site';
+    $('#rg-oublier').textContent = 'Oublier le mot de passe';
+    $('#rg-invitation').hidden = true;
+    $('#rg-pub-aide').textContent = 'Met à jour le site immédiatement (réglages, ambiances, points). La version précédente est gardée en sauvegarde sur le serveur. '
+      + 'Le mot de passe reste dans ce navigateur. Le lien client ouvre la visionneuse en lecture seule, sans éditeur. '
+      + 'L\u2019image de chargement est une capture de la vue actuelle, affichée floutée pendant le chargement.';
+  }
   // lien d'invitation : #reglages&jeton=… → jeton enregistré dans ce navigateur, puis effacé de l'adresse
   {
     const m = location.hash.match(/[#&]jeton=([^&]+)/);
@@ -642,6 +671,15 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     let n = 0;
     while (n < a.length && n < bb.length - 1 && a[n] === bb[n]) n++;
     return [...Array(a.length - n).fill('..'), ...bb.slice(n)].join('/');
+  }
+  // écrit un fichier sur la destination de publication (site du client ou dépôt GitHub)
+  async function ecrire(cle, chemin, contenu, message, enBase64 = false) {
+    if (!surSite) return ecrireGithub(cle, chemin, contenu, message, enBase64);
+    const url = new URL(pub.serveur, new URL(window.visionneuse?.configUrl || location.href, location.href));
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ motDePasse: cle, chemin, contenu, base64: enBase64 }), signal: AbortSignal.timeout(30000) });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(r.erreur || `le serveur répond ${res.status}${res.status === 404 ? ' (enregistrer.php introuvable)' : ''}`);
   }
   async function ecrireGithub(jeton, chemin, contenu, message, enBase64 = false) {
     const api = `https://api.github.com/repos/${pub.depot}/contents/${chemin.split('/').map(encodeURIComponent).join('/')}`;
@@ -730,42 +768,43 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       const lien = lienClient();
       if (!lien) { $('#rg-statut').textContent = 'Lien client introuvable : « publication.client » manque dans la configuration.'; return; }
       $('#rg-json').value = lien;
-      try { await navigator.clipboard.writeText(lien); $('#rg-statut').textContent = 'Lien client copié. Pensez à « Enregistrer sur la démo client » avant de l\u2019envoyer.'; }
+      try { await navigator.clipboard.writeText(lien); $('#rg-statut').textContent = 'Lien client copié. Pensez à enregistrer vos réglages avant de l\u2019envoyer.'; }
       catch { $('#rg-json').select(); $('#rg-statut').textContent = 'Copiez le lien client ci-dessous (Ctrl+C).'; }
     } else if (b.id === 'rg-oublier') {
       try { localStorage.removeItem(CLE_JETON); } catch { /* */ }
       $('#rg-jeton').value = '';
-      $('#rg-statut').textContent = 'Jeton effacé de ce navigateur.';
+      $('#rg-statut').textContent = surSite ? 'Mot de passe effacé de ce navigateur.' : 'Jeton effacé de ce navigateur.';
     } else if (b.id === 'rg-publier-gh') {
       const jeton = $('#rg-jeton').value.trim();
-      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = 'Collez d\u2019abord votre jeton GitHub.'; return; }
+      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = surSite ? 'Saisissez d\u2019abord le mot de passe de l\u2019éditeur.' : 'Collez d\u2019abord votre jeton GitHub.'; return; }
       try { localStorage.setItem(CLE_JETON, jeton); } catch { /* */ }
       b.disabled = true;
-      $('#rg-statut').textContent = 'Publication sur la démo client…';
+      $('#rg-statut').textContent = surSite ? 'Enregistrement sur le site…' : 'Publication sur la démo client…';
       try {
         const msg = 'Démo client : réglages enregistrés depuis l\u2019éditeur';
-        await ecrireGithub(jeton, pub.client, JSON.stringify(construireConfig(true), null, 2) + '\n', msg);
-        if (pub.edition) await ecrireGithub(jeton, pub.edition, JSON.stringify(construireConfig(false), null, 2) + '\n', msg);
-        $('#rg-statut').textContent = 'Enregistré : la démo client sera à jour dans 1 à 2 minutes.';
+        await ecrire(jeton, pub.client, JSON.stringify(construireConfig(true), null, 2) + '\n', msg);
+        if (pub.edition) await ecrire(jeton, pub.edition, JSON.stringify(construireConfig(false), null, 2) + '\n', msg);
+        $('#rg-statut').textContent = surSite ? 'Enregistré : le site est à jour (rechargez la page client pour le voir).'
+          : 'Enregistré : la démo client sera à jour dans 1 à 2 minutes.';
       } catch (err) {
-        $('#rg-statut').textContent = `Échec de la publication : ${err.name === 'TimeoutError' ? 'GitHub ne répond pas' : err.message}.`;
+        $('#rg-statut').textContent = `Échec de l\u2019enregistrement : ${err.name === 'TimeoutError' ? (surSite ? 'le serveur ne répond pas' : 'GitHub ne répond pas') : err.message}.`;
       } finally { b.disabled = false; }
     } else if (b.id === 'rg-apercu') {   // capture de la vue → image de chargement floutée
       const jeton = $('#rg-jeton').value.trim();
-      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = 'Collez d\u2019abord votre jeton GitHub.'; return; }
+      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = surSite ? 'Saisissez d\u2019abord le mot de passe de l\u2019éditeur.' : 'Collez d\u2019abord votre jeton GitHub.'; return; }
       b.disabled = true;
       try {
         const jpeg = capturerVue(1280);
         const dossier = pub.client.split('/').slice(0, -1).join('/');
         const nom = config.export?.apercu || 'apercu.jpg';
         $('#rg-statut').textContent = 'Envoi de l\u2019image de chargement…';
-        await ecrireGithub(jeton, `${dossier}/${nom}`, jpeg.split(',')[1], 'Démo client : image de chargement', true);
+        await ecrire(jeton, `${dossier}/${nom}`, jpeg.split(',')[1], 'Démo client : image de chargement', true);
         // chemin de l'image vu depuis le JSON en cours (édition) ; version pour contourner le cache
         if (!config.apercu) config.apercu = config.export ? `${relatifDepuis(pub.edition || pub.client, `${dossier}/${nom}`)}` : nom;
         config.export = config.export ? { ...config.export, apercu: nom } : config.export;
         config.apercuVersion = Date.now();
         sauver();
-        $('#chargement-fond').style.backgroundImage = `url("${jpeg}")`;
+        document.querySelector('#chargement-fond')?.style.setProperty('background-image', `url("${jpeg}")`);
         b.disabled = false;
         $('#rg-publier-gh').click();   // republie les JSON pour qu'ils pointent vers la nouvelle image
         return;

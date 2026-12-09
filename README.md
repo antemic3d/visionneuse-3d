@@ -161,3 +161,12 @@ Sur l'offre gratuite de GitHub, le dépôt doit être public : le GLB est alors 
 - HDRI : Poly Haven, CC0 ; versions réduites par @pmndrs/assets, MIT (`visionneuse/hdri/`)
 - Moteur de rendu `core/product-loader.js` et interface : ANTEMIC
 - Modèle et marque Canopée : Bienesis, pour démonstration uniquement
+
+## Livraison au client (hébergé chez lui)
+
+`python3 outils/livraison.py canopee --mot-de-passe "…"` produit dans `livraison/canopee/` :
+
+- `canopee-viewer.zip` : la visionneuse en lecture seule, **sans éditeur** (voir `docs/INSTALLATION-CLIENT.md`) ;
+- `canopee-module-edition.zip` : le module d'édition, vendu à part, à copier par-dessus (voir `docs/MODULE-EDITION.md`).
+  Il ajoute l'éditeur, `enregistrer.php` (enregistrement protégé par mot de passe, sauvegardes automatiques)
+  et `canopee-edition.json` (`publication.serveur`). Prérequis : PHP 7.4 ou plus récent.
