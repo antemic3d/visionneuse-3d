@@ -257,7 +257,8 @@ const DEFAUTS_NIVEAUX = Object.fromEntries(Object.entries(niveaux).map(([id], id
     couleurPlan: n.couleur, opacitePlan: n.opacite ?? 0.3, couleurTrait: n.couleurTrait || n.couleur,
     epaisseurTrait: 0.014, longueur: +(E.xMax - E.xMin).toFixed(3), ligneX: 0, ligneY: 0, ligneZ: 0,
     coteCouleur: null, coteEpaisseur: null, coteX: +(0.3 + idx * 0.22).toFixed(3), coteY: 0, coteZ: 0,
-    libelleY: 0, coteEtiquetteY: 0,
+    libelleX: 0, libelleY: 0, libelleZ: 0, libelleTaille: 13,
+    coteEtiquetteX: 0, coteEtiquetteY: 0, coteEtiquetteZ: 0, coteEtiquetteTaille: null,
   }];
 }));
 
@@ -323,7 +324,10 @@ function appliquerMesures(v = {}) {
   for (const sg of sousCotes) sg.position.copy(sg.userData.decal).multiply(e).add(propre(sg.userData.famille));
   for (const c of Object.values(typeof cotes === 'object' ? cotes : {})) {
     // vignette : suit son trait, plus un décalage vertical propre à la famille (…EtiquetteY, en m)
-    for (const l of c.labels) l.pos.copy(l.decal).multiply(e).add(propre(l.famille)).add(l.base).setY(l.pos.y + (mesures[`${l.famille}EtiquetteY`] ?? 0));
+    for (const l of c.labels) {
+      const f = l.famille, dv = new THREE.Vector3(mesures[`${f}EtiquetteX`] ?? 0, mesures[`${f}EtiquetteY`] ?? 0, mesures[`${f}EtiquetteZ`] ?? 0);
+      l.pos.copy(l.decal).multiply(e).add(propre(f)).add(l.base).add(dv);
+    }
   }
   try { appliquerNiveaux(); } catch { /* repères pas encore prêts */ }
   const st = calque.style;   // vignettes des cotes
@@ -331,6 +335,7 @@ function appliquerMesures(v = {}) {
   st.setProperty('--cote-texte', mesures.etiquetteTexte);
   st.setProperty('--cote-bordure', mesures.etiquetteBordure);
   st.setProperty('--cote-police', POLICES[mesures.etiquettePolice] ?? POLICES.Geist);
+  st.setProperty('--cote-taille', `${+mesures.etiquetteTaille || 12.5}px`);
   try { appliquerEtat(); } catch { /* au démarrage, l'état n'existe pas encore */ }
 }
 const CENTRE_COTES = new THREE.Vector3(0, 0.6, 0);
@@ -405,13 +410,15 @@ function appliquerNiveaux() {
     teinter(n.ligne.material, v.couleurTrait);
     n.ligne.visible = n.ligne.material.opacity > 0.001;
     n.label.style.setProperty('--trait', v.couleurTrait);
-    n.ancre.set(xc + v.ligneX - L / 2 + 0.05, h + v.ligneY + (+v.libelleY || 0), v.ligneZ);
+    n.ancre.set(xc + v.ligneX - L / 2 + 0.05 + (+v.libelleX || 0), h + v.ligneY + (+v.libelleY || 0), v.ligneZ + (+v.libelleZ || 0));
+    n.label.style.fontSize = `${+v.libelleTaille || 13}px`;
     // cote de hauteur : X compté depuis le début du rang ; couleur et épaisseur des mesures si vides
     n.groupeCote.position.set(E.xMin + v.coteX, v.coteY, v.coteZ);
     teinter(n.matCote, v.coteCouleur || mesures.couleur);
     const r = Math.max(+(v.coteEpaisseur ?? mesures.epaisseur) || mesures.epaisseur, 0.0005) / 2;
     for (const t of n.traitsCote) t.scale.set(r, t.userData.longueur, r);
-    n.cote.pos.copy(n.groupeCote.position).add(new THREE.Vector3(0, h / 2 + (+v.coteEtiquetteY || 0), 0));
+    n.cote.pos.copy(n.groupeCote.position).add(new THREE.Vector3(+v.coteEtiquetteX || 0, h / 2 + (+v.coteEtiquetteY || 0), +v.coteEtiquetteZ || 0));
+    if (v.coteEtiquetteTaille) n.cote.el.style.fontSize = `${+v.coteEtiquetteTaille}px`; else n.cote.el.style.removeProperty('font-size');
   }
 }
 rendu.surNiveaux = appliquerNiveaux;
@@ -426,6 +433,7 @@ function appliquerPoints(v = {}) {
     if (v[cle]) st.setProperty(vari, v[cle]); else st.removeProperty(vari);
   }
   if (v.police) st.setProperty('--pt-police', POLICES[v.police] ?? POLICES.Geist); else st.removeProperty('--pt-police');
+  if (+v.taille) st.setProperty('--pt-taille', `${+v.taille}px`); else st.removeProperty('--pt-taille');
 }
 rendu.surPoints = appliquerPoints;
 appliquerPoints(rendu.etat.points);

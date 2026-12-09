@@ -132,7 +132,7 @@ HDRI disponibles :
 comme les filtres de Sketchfab. À 0, ils sont désactivés et ne coûtent rien ; actifs, ils ajoutent
 une passe plein écran.
 
-`points` règle l'aspect des repères 3D et de leurs étiquettes (`fond`, `texte`, `bordure` ; `null` = couleur du thème ; `police`). Le point actif garde la couleur du thème.
+`points` règle l'aspect des repères 3D et de leurs étiquettes (`fond`, `texte`, `bordure` ; `null` = couleur du thème ; `police`, `taille` du texte des étiquettes en px). Le point actif garde la couleur du thème.
 
 `vigne.opacite` est l'opacité de la végétation hors mesures (1 = opaque).
 
@@ -140,15 +140,16 @@ une passe plein écran.
 - `epaisseur` des traits (en m, 0.006 = 6 mm) et leur `couleur` ;
 - `ecartementX`, `ecartementY`, `ecartementZ` (en m) : éloignent chaque cote du produit sur chaque axe perpendiculaire à son trait (négatif : la rapprochent) ;
 - `longueurX/Y/Z`, `largeurX/Y/Z`, `hauteurX/Y/Z` (en m) : décalage propre à chaque famille de traits, ajouté à l'écartement. La famille se déduit de l'axe du trait (X = longueur, Z = largeur, Y = hauteur) ; une cote peut la forcer avec `"famille"` dans `cotes` ;
-- `longueurEtiquetteY`, `largeurEtiquetteY`, `hauteurEtiquetteY` (en m) : montent ou descendent les vignettes de texte de chaque famille sans bouger les traits ;
+- `<famille>EtiquetteX/Y/Z` (ex. `hauteurEtiquetteY`, en m) : déplacent les vignettes de texte de chaque famille sans bouger les traits ;
+- `etiquetteTaille` : taille du texte des vignettes (px, 12.5 par défaut) ;
 - `opaciteVigne`, l'opacité de la végétation tant que les cotes sont affichées ;
 - l'aspect des vignettes de cote : `etiquetteFond`, `etiquetteTexte`, `etiquetteBordure` et `etiquettePolice` (Geist, Helvetica, Arial, Georgia, Système, Mono).
 
 `niveaux.<id>` règle chaque repère de hauteur (ids de `config.niveaux`, ex. `rognage`, `palissage`).
 Une clé absente reprend la valeur de la config :
 - trait et rectangle : `couleurTrait`, `epaisseurTrait` (m), `longueur` (m), `ligneX/Y/Z` (décalage depuis le centre du rang, m), `couleurPlan`, `opacitePlan` ;
-- libellé du repère : `libelleY` (décalage vertical, m) ;
-- cote de hauteur : `coteEtiquetteY` (hauteur de sa vignette, m), `coteCouleur` et `coteEpaisseur` (`null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
+- libellé du repère : `libelleX/Y/Z` (décalage, m) et `libelleTaille` (px, 13 par défaut) ;
+- cote de hauteur : `coteEtiquetteX/Y/Z` (position de sa vignette, m), `coteEtiquetteTaille` (px, `null` = taille des mesures), `coteCouleur` et `coteEpaisseur` (`null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
 
 ```json
 "niveaux": { "rognage": { "couleurTrait": "#7fa95a", "epaisseurTrait": 0.02, "ligneZ": 0.1, "coteX": 0.4, "coteZ": -0.3 } }

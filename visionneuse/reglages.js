@@ -135,6 +135,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <label class="ligne">Texte <input type="color" data-k="points.texte"></label>
       <label class="ligne">Bordure <input type="color" data-k="points.bordure"></label>
       <label class="ligne">Police <select data-k="points.police"><option>Geist</option><option>Helvetica</option><option>Arial</option><option>Georgia</option><option>Système</option><option>Mono</option></select></label>
+      ${curseur('points.taille', 'Taille du texte', 8, 32, 0.5)}
       <p class="aide">Repères numérotés dans la vue 3D et leurs étiquettes. Le point actif garde la couleur du thème.</p>
     </fieldset>
     <fieldset><legend>Végétation</legend>
@@ -152,12 +153,14 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       ${[['longueur', 'Traits de longueur', 'le long du rang'], ['largeur', 'Traits de largeur', 'en travers du rang'], ['hauteur', 'Traits de hauteur', 'verticaux']].map(([f, t, d]) => `
       <details class="sous"><summary>${t} <span>(${d})</span></summary>
         ${['X', 'Y', 'Z'].map((a) => curseur(`mesures.${f}${a}`, `Position ${a}`, -1, 1, 0.005)).join('')}
-        ${curseur(`mesures.${f}EtiquetteY`, 'Hauteur vignette', -1, 1, 0.005)}
+        <p class="sous-titre">Vignettes de texte</p>
+        ${['X', 'Y', 'Z'].map((a) => curseur(`mesures.${f}Etiquette${a}`, `Position ${a}`, -1, 1, 0.005)).join('')}
       </details>`).join('')}
-      <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement. « Hauteur vignette » monte (+) ou descend (−) l'étiquette de texte sans bouger le trait.</p>
+      <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement. Les positions des vignettes déplacent le texte seul, sans bouger le trait.</p>
       <label class="ligne">Vignette : fond <input type="color" data-k="mesures.etiquetteFond"></label>
       <label class="ligne">Vignette : texte <input type="color" data-k="mesures.etiquetteTexte"></label>
       <label class="ligne">Vignette : bordure <input type="color" data-k="mesures.etiquetteBordure"></label>
+      ${curseur('mesures.etiquetteTaille', 'Vignette : taille', 8, 32, 0.5)}
       <label class="ligne">Vignette : police <select data-k="mesures.etiquettePolice"><option>Geist</option><option>Helvetica</option><option>Arial</option><option>Georgia</option><option>Système</option><option>Mono</option></select></label>
     </fieldset>
     ${niveauxIds.length ? `<fieldset><legend>Repères de hauteur</legend>
@@ -170,14 +173,22 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         ${['X', 'Y', 'Z'].map((a) => curseur(`${k}.ligne${a}`, `Position ${a}`, -4, 4, 0.005)).join('')}
         <label class="ligne">Couleur du rectangle <input type="color" data-k="${k}.couleurPlan"></label>
         ${curseur(`${k}.opacitePlan`, 'Opacité du rectangle', 0, 1, 0.01)}
-        ${curseur(`${k}.libelleY`, 'Hauteur du libellé', -2, 2, 0.005)}
+        <p class="sous-titre">Libellé</p>
+        ${curseur(`${k}.libelleX`, 'Position X', -4, 4, 0.005)}
+        ${curseur(`${k}.libelleY`, 'Position Y', -2, 2, 0.005)}
+        ${curseur(`${k}.libelleZ`, 'Position Z', -2, 2, 0.005)}
+        ${curseur(`${k}.libelleTaille`, 'Taille du texte', 8, 32, 0.5)}
         <p class="sous-titre">Cote de hauteur</p>
         <label class="ligne">Couleur <input type="color" data-k="${k}.coteCouleur"></label>
         ${curseur(`${k}.coteEpaisseur`, 'Épaisseur', 0.001, 0.03, 0.001)}
         ${curseur(`${k}.coteX`, 'Position X', -1, 8, 0.005)}
         ${curseur(`${k}.coteY`, 'Position Y', -1, 1, 0.005)}
         ${curseur(`${k}.coteZ`, 'Position Z', -2, 2, 0.005)}
-        ${curseur(`${k}.coteEtiquetteY`, 'Hauteur vignette', -2, 2, 0.005)}
+        <p class="sous-titre">Vignette de la cote</p>
+        ${curseur(`${k}.coteEtiquetteX`, 'Position X', -2, 2, 0.005)}
+        ${curseur(`${k}.coteEtiquetteY`, 'Position Y', -2, 2, 0.005)}
+        ${curseur(`${k}.coteEtiquetteZ`, 'Position Z', -2, 2, 0.005)}
+        ${curseur(`${k}.coteEtiquetteTaille`, 'Taille du texte', 8, 32, 0.5)}
         <div class="boutons"><button data-raz-niveau="${id}">Valeurs d'origine</button></div>
       </details>`; }).join('')}
       <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Couleur et épaisseur de la cote suivent les mesures tant qu'elles n'ont pas été modifiées.</p>
@@ -317,6 +328,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       v = chemin({ niveaux: window.visionneuse?.defautsNiveaux ?? {} }, k);
       if (v === null && k.endsWith('.coteCouleur')) v = etat().mesures?.couleur;
       if (v === null && k.endsWith('.coteEpaisseur')) v = etat().mesures?.epaisseur;
+      if (v === null && k.endsWith('.coteEtiquetteTaille')) v = etat().mesures?.etiquetteTaille ?? 12.5;
     }
     return v;
   };
@@ -387,6 +399,15 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     if (i.dataset.k) {
       const v = i.type === 'color' ? valeurCouleur(i) : i.tagName === 'SELECT' ? i.value : parseFloat(i.value);
       await rendu.appliquer(partiel(i.dataset.k, v));
+      // les cotes de repère non modifiées suivent la couleur, l'épaisseur et la taille des mesures : on rafraîchit leurs champs
+      if (/^mesures\.(couleur|epaisseur|etiquetteTaille)$/.test(i.dataset.k)) {
+        for (const id of niveauxIds) for (const [c, d] of [['coteCouleur', 'couleur'], ['coteEpaisseur', 'epaisseur'], ['coteEtiquetteTaille', 'etiquetteTaille']]) {
+          if (etat().niveaux?.[id]?.[c] != null) continue;
+          const f = el.querySelector(`[data-k="niveaux.${id}.${c}"]`);
+          if (!f) continue;
+          if (f.type === 'color') poserCouleur(f, etat().mesures[d]); else { f.value = etat().mesures[d]; afficher(f, f.value); }
+        }
+      }
       $('#rg-json').value = JSON.stringify({ rendu: rendu.exporter() }, null, 2);
       sauver();
     } else if (i.dataset.l || i.dataset.p !== undefined) {

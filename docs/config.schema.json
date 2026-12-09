@@ -519,15 +519,44 @@
             },
             "longueurEtiquetteY": {
               "type": "number",
-              "description": "Décalage vertical des vignettes des traits de longueur (m)"
+              "description": "Décalage Y des vignettes des traits de longueur (m)"
             },
             "largeurEtiquetteY": {
               "type": "number",
-              "description": "Décalage vertical des vignettes des traits de largeur (m)"
+              "description": "Décalage Y des vignettes des traits de largeur (m)"
             },
             "hauteurEtiquetteY": {
               "type": "number",
-              "description": "Décalage vertical des vignettes des traits de hauteur (m)"
+              "description": "Décalage Y des vignettes des traits de hauteur (m)"
+            },
+            "longueurEtiquetteX": {
+              "type": "number",
+              "description": "Décalage X des vignettes des traits de longueur (m)"
+            },
+            "longueurEtiquetteZ": {
+              "type": "number",
+              "description": "Décalage Z des vignettes des traits de longueur (m)"
+            },
+            "largeurEtiquetteX": {
+              "type": "number",
+              "description": "Décalage X des vignettes des traits de largeur (m)"
+            },
+            "largeurEtiquetteZ": {
+              "type": "number",
+              "description": "Décalage Z des vignettes des traits de largeur (m)"
+            },
+            "hauteurEtiquetteX": {
+              "type": "number",
+              "description": "Décalage X des vignettes des traits de hauteur (m)"
+            },
+            "hauteurEtiquetteZ": {
+              "type": "number",
+              "description": "Décalage Z des vignettes des traits de hauteur (m)"
+            },
+            "etiquetteTaille": {
+              "type": "number",
+              "minimum": 6,
+              "description": "Taille du texte des vignettes de cote (px)"
             }
           }
         },
@@ -568,6 +597,11 @@
                 "Système",
                 "Mono"
               ]
+            },
+            "taille": {
+              "type": "number",
+              "minimum": 6,
+              "description": "Taille du texte des étiquettes (px)"
             }
           }
         },
@@ -631,11 +665,39 @@
               },
               "libelleY": {
                 "type": "number",
-                "description": "Décalage vertical du libellé du repère (m)"
+                "description": "Décalage Y du libellé (m)"
               },
               "coteEtiquetteY": {
                 "type": "number",
-                "description": "Décalage vertical de la vignette de la cote de hauteur (m)"
+                "description": "Décalage Y de la vignette de cote (m)"
+              },
+              "libelleX": {
+                "type": "number",
+                "description": "Décalage X du libellé (m)"
+              },
+              "coteEtiquetteX": {
+                "type": "number",
+                "description": "Décalage X de la vignette de cote (m)"
+              },
+              "libelleZ": {
+                "type": "number",
+                "description": "Décalage Z du libellé (m)"
+              },
+              "coteEtiquetteZ": {
+                "type": "number",
+                "description": "Décalage Z de la vignette de cote (m)"
+              },
+              "libelleTaille": {
+                "type": "number",
+                "minimum": 6,
+                "description": "px"
+              },
+              "coteEtiquetteTaille": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "px ; null = taille des mesures"
               }
             }
           }
