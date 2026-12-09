@@ -431,9 +431,9 @@
       "ecartementZ": 0,
       "opaciteVigne": 0.04,
       "couleur": "#ef4d4de3",
-      "etiquetteFond": "#ef4d4d",
+      "etiquetteFond": "#a45656",
       "etiquetteTexte": "#ffffff",
-      "etiquetteBordure": "#ef4d4d",
+      "etiquetteBordure": "#a45656",
       "etiquettePolice": "Geist",
       "longueurX": 0,
       "longueurY": 0,
@@ -461,9 +461,7 @@
       "longueurX": 0,
       "longueurZ": -1,
       "longueurEtiquetteX": 0,
-      "largeurX": 0.075,
-      "etiquetteFond": "#a45656",
-      "etiquetteBordure": "#a45656"
+      "largeurX": 0.075
     },
     "niveaux": {
       "rognage": {

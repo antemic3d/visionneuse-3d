@@ -167,7 +167,9 @@ une passe plein écran.
 - l'aspect des vignettes de cote : `etiquetteFond`, `etiquetteTexte`, `etiquetteBordure` et `etiquettePolice` (Geist, Helvetica, Arial, Georgia, Système, Mono).
 
 `mesuresDeploye` règle les mesures de la toile déployée : mêmes clés que `mesures`, en ne gardant que les
-valeurs qui changent (ex. `{ "couleur": "#c0392b", "hauteurY": 0.3 }`) ; les autres reprennent `mesures`.
+valeurs qui changent (ex. `{ "hauteurY": 0.3, "largeurX": 0.1 }`) ; les autres reprennent `mesures`. Les couleurs
+(`couleur`, `etiquetteFond`, `etiquetteTexte`, `etiquetteBordure`) sont communes aux deux états : elles ne se
+règlent que dans `mesures` (une ancienne valeur dans `mesuresDeploye` y est reportée au chargement).
 Dans l'éditeur, le sélecteur « Toile : Repliée / Déployée » de la section Mesures bascule les champs et la
 toile. `vueMesures.deploye` (`{ vue }`) donne une vue propre à la toile déployée : en mode Mesure, déployer
 ou replier la toile déplace la caméra d'une vue à l'autre (« Vues des mesures » dans l'éditeur, une ligne par état). `vueMesures.duree` (s, 2 par défaut) règle ce

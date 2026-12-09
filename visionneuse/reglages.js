@@ -901,6 +901,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     + Object.entries(config.vues ?? {}).map(([k, v]) => `<option value="${k}">Vue « ${v.libelle ?? k} »</option>`).join('')
     + '<option value="__perso">Vue propre (pivot cliqué)</option>';
   let toileEdit = 'ferme';
+  const COULEURS_COMMUNES = ['couleur', 'etiquetteFond', 'etiquetteTexte', 'etiquetteBordure'];
   // vue des mesures : une par état de toile (vueMesures.vue = repliée, vueMesures.deploye.vue = déployée)
   function remplirVueMesures() {
     const base = config.vueMesures ?? {};
@@ -1027,11 +1028,13 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   function basculerToile(t, deployerVue = true) {
     toileEdit = t;
     for (const i of $('#rg-mesures').querySelectorAll('[data-k]')) {
-      i.dataset.k = i.dataset.k.replace(/^mesures(Deploye)?\./, t === 'ouvert' ? 'mesuresDeploye.' : 'mesures.');
+      const cle = i.dataset.k.replace(/^mesures(Deploye)?\./, '');
+      // couleurs du trait et des vignettes : communes aux deux états
+      i.dataset.k = (t === 'ouvert' && !COULEURS_COMMUNES.includes(cle) ? 'mesuresDeploye.' : 'mesures.') + cle;
     }
     for (const b of $('#rg-mesures').querySelectorAll('[data-toile]')) b.setAttribute('aria-pressed', String(b.dataset.toile === t));
     $('#rg-toile-aide').textContent = t === 'ouvert'
-      ? 'Réglages de la toile déployée. Une valeur non modifiée reprend celle de la toile repliée.'
+      ? 'Réglages de la toile déployée. Une valeur non modifiée reprend celle de la toile repliée ; les couleurs du trait et des vignettes sont communes aux deux états.'
       : 'Réglages de la toile repliée. Ils servent aussi de base à la toile déployée.';
     $('#rg-toile-raz-bloc').hidden = t !== 'ouvert';
     remplir();

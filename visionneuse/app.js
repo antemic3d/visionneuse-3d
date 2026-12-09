@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRenderer, ProductStage } from './core/product-loader.js';
-import { Rendu, RENDU_DEFAUT, partAmbiance, partCommune } from './rendu.js';
+import { Rendu, RENDU_DEFAUT, partAmbiance, partCommune, CLES_MESURES_COMMUNES } from './rendu.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('embed') === '1') document.body.classList.add('integre');
@@ -328,7 +328,9 @@ function teinter(mat, s, opacite = 1) {
 function mesuresPour(etatToile) {
   if (etatToile !== 'ouvert') return mesures;
   const r = { ...mesures };
-  for (const [k, x] of Object.entries(rendu.etat.mesuresDeploye ?? {})) if (x !== null && x !== undefined && x !== '') r[k] = x;
+  for (const [k, x] of Object.entries(rendu.etat.mesuresDeploye ?? {})) {
+    if (x !== null && x !== undefined && x !== '' && !CLES_MESURES_COMMUNES.includes(k)) r[k] = x;
+  }
   return r;
 }
 const toileDeployee = () => { try { return anim.cible === ouvertT; } catch { return false; } };

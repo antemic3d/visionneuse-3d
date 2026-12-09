@@ -26,6 +26,8 @@ export const TONE_MAPPINGS = { AgX: THREE.AgXToneMapping, ACESFilmic: THREE.ACES
 export const CLES_AMBIANCE = ['toneMapping', 'exposition', 'saturation', 'contraste', 'luminosite', 'nettete', 'grain', 'hdri', 'lumieres'];
 export const partAmbiance = (r) => Object.fromEntries(CLES_AMBIANCE.filter((k) => r?.[k] !== undefined).map((k) => [k, structuredClone(r[k])]));
 export const partCommune = (r) => Object.fromEntries(Object.entries(r ?? {}).filter(([k]) => !CLES_AMBIANCE.includes(k)).map(([k, v]) => [k, structuredClone(v)]));
+// Couleurs des mesures communes aux deux états de la toile (seules les positions et vues diffèrent)
+export const CLES_MESURES_COMMUNES = ['couleur', 'etiquetteFond', 'etiquetteTexte', 'etiquetteBordure'];
 export const RENDU_DEFAUT = {
   toneMapping: 'AgX',
   exposition: 1,
@@ -108,6 +110,12 @@ export class Rendu {
   /** Applique un rendu complet ou partiel. */
   async appliquer(partiel = {}) {
     const r = this.etat = fusion(this.etat, partiel);
+    // anciennes configurations : une couleur réglée pour la toile déployée devient la couleur commune
+    for (const k of CLES_MESURES_COMMUNES) {
+      if (r.mesuresDeploye?.[k] == null) continue;
+      r.mesures = { ...r.mesures, [k]: r.mesuresDeploye[k] };
+      delete r.mesuresDeploye[k];
+    }
     const R = this.renderer, scene = this.stage.scene;
 
     R.toneMapping = TONE_MAPPINGS[r.toneMapping] ?? THREE.AgXToneMapping;
