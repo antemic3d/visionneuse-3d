@@ -161,8 +161,10 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <div class="boutons">
         <button class="principal" id="rg-publier-gh">Enregistrer sur la démo client</button>
         <button id="rg-oublier">Oublier le jeton</button>
+        <button id="rg-invitation">Copier le lien d'invitation</button>
       </div>
-      <p class="aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.</p>
+      <p class="aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.
+        Le lien d'invitation contient le jeton : à envoyer en privé à votre associé ; en l'ouvrant, son éditeur l'enregistre.</p>
     </fieldset>
     <fieldset><legend>Enregistrer et publier</legend>
       <div class="boutons">
@@ -381,6 +383,15 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   const CLE_JETON = 'visionneuse-jeton-github';
   const pub = config.publication;
   $('#rg-pub').hidden = !pub?.depot;
+  // lien d'invitation : #reglages&jeton=… → jeton enregistré dans ce navigateur, puis effacé de l'adresse
+  {
+    const m = location.hash.match(/[#&]jeton=([^&]+)/);
+    if (m) {
+      try { localStorage.setItem(CLE_JETON, decodeURIComponent(m[1])); } catch { /* */ }
+      history.replaceState(null, '', location.pathname + location.search + '#reglages');
+      setTimeout(() => { $('#rg-statut').textContent = 'Jeton de l\u2019équipe enregistré dans ce navigateur : « Enregistrer sur la démo client » est prêt.'; }, 0);
+    }
+  }
   try { $('#rg-jeton').value = localStorage.getItem(CLE_JETON) || ''; } catch { /* */ }
   const b64 = (txt) => { const o = new TextEncoder().encode(txt); let s = ''; for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode(...o.subarray(i, i + 0x8000)); return btoa(s); };
   async function ecrireGithub(jeton, chemin, contenu, message) {
@@ -453,6 +464,13 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (config.varianteCourante === id) config.varianteCourante = config.varianteActive;
       sauver(); remplirAmbiances(); window.visionneuse?.majAmbiances?.();
       $('#rg-statut').textContent = `Ambiance « ${v.nom} » supprimée (Annuler pour revenir).`;
+    } else if (b.id === 'rg-invitation') {
+      const jeton = $('#rg-jeton').value.trim();
+      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = 'Collez d\u2019abord le jeton GitHub, puis copiez le lien.'; return; }
+      const lien = `${location.origin}${location.pathname}${location.search}#reglages&jeton=${encodeURIComponent(jeton)}`;
+      $('#rg-json').value = lien;
+      try { await navigator.clipboard.writeText(lien); $('#rg-statut').textContent = 'Lien d\u2019invitation copié : envoyez-le en privé (il donne le droit de publier).'; }
+      catch { $('#rg-json').select(); $('#rg-statut').textContent = 'Copiez le lien ci-dessous (Ctrl+C) et envoyez-le en privé.'; }
     } else if (b.id === 'rg-oublier') {
       try { localStorage.removeItem(CLE_JETON); } catch { /* */ }
       $('#rg-jeton').value = '';
