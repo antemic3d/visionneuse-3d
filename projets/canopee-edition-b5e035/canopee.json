@@ -89,9 +89,6 @@
   "masques": [
     "Plane hauteur"
   ],
-  "sousSol": [
-    "tt:COMPOUND835_001.001"
-  ],
   "materiaux": {
     "Vineyard_leaf02": {
       "decoupe": true
@@ -456,5 +453,60 @@
     "theme": "theme.css",
     "logo": "logo.png",
     "reglagesAutorises": false
+  },
+  "variantes": [
+    {
+      "id": "amb-coucher",
+      "nom": "Coucher de soleil",
+      "rendu": {
+        "toneMapping": "ACESFilmic",
+        "exposition": 0.75,
+        "saturation": 1.48,
+        "contraste": 0.85,
+        "luminosite": 0.97,
+        "hdri": {
+          "nom": "sunset",
+          "intensite": 0.98,
+          "rotation": 269,
+          "fond": "ciel",
+          "flou": 0.51
+        },
+        "lumieres": [
+          {
+            "id": "soleil",
+            "nom": "Soleil",
+            "type": "soleil",
+            "couleur": "#ffffff",
+            "intensite": 1.6,
+            "position": [
+              -3,
+              6,
+              4
+            ],
+            "ombre": true
+          },
+          {
+            "id": "ponctuelle-mxf1umsj",
+            "nom": "Ponctuelle 1",
+            "type": "ponctuelle",
+            "couleur": "#e1decb",
+            "intensite": 40.5,
+            "position": [
+              0.21,
+              3.271,
+              -0.301
+            ],
+            "ombre": false
+          }
+        ]
+      }
+    }
+  ],
+  "varianteActive": "amb-coucher",
+  "publication": {
+    "depot": "antemic3d/visionneuse-3d",
+    "branche": "main",
+    "client": "projets/canopee/canopee.json",
+    "edition": "projets/canopee-edition-b5e035/canopee.json"
   }
 }

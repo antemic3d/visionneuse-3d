@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRenderer, ProductStage } from './core/product-loader.js';
-import { Rendu } from './rendu.js';
+import { Rendu, RENDU_DEFAUT } from './rendu.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('embed') === '1') document.body.classList.add('integre');
@@ -70,6 +70,12 @@ if (config.theme) {
 try {
   const enregistre = JSON.parse(document.getElementById('rendu-enregistre')?.textContent || 'null');
   if (enregistre) config.rendu = enregistre;
+  // Ambiances (config.variantes) : celle d'ouverture fixe le rendu de départ
+  else if (config.variantes?.length) {
+    const v = config.variantes.find((x) => x.id === config.varianteActive) ?? config.variantes[0];
+    config.rendu = v.rendu;
+    config.varianteCourante = v.id;
+  }
 } catch { /* bloc absent ou invalide */ }
 const modelUrl = relatif(config.modele);
 if (!modelUrl) arreter('La configuration n’indique pas de modèle (champ « modele »).');
@@ -561,6 +567,38 @@ for (const id of config.barreVues ?? Object.keys(config.vues)) {
   b.addEventListener('click', () => { allerVue(id); fermerVues(); });
   barreVues.append(b);
 }
+// Ambiances : menu visible dès qu'il y en a au moins deux (client compris)
+const boiteAmbiances = $('#ambiances'), btnAmbiances = $('#btn-ambiances');
+function fermerAmbiances() { boiteAmbiances.hidden = true; btnAmbiances.setAttribute('aria-expanded', 'false'); }
+async function choisirAmbiance(id) {
+  const v = config.variantes?.find((x) => x.id === id);
+  if (!v) return;
+  rendu.etat = structuredClone(RENDU_DEFAUT);
+  await rendu.appliquer(structuredClone(v.rendu));
+  config.varianteCourante = id;
+  majAmbiances();
+  window.dispatchEvent(new CustomEvent('visionneuse:rendu', { detail: { ambiance: id } }));
+}
+function majAmbiances() {
+  const liste = config.variantes ?? [];
+  $('#ambiances-conteneur').hidden = liste.length < 2;
+  boiteAmbiances.replaceChildren(...liste.map((v) => {
+    const b = document.createElement('button');
+    b.textContent = v.nom;
+    if (v.id === config.varianteCourante) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', () => { choisirAmbiance(v.id); fermerAmbiances(); });
+    return b;
+  }));
+}
+btnAmbiances.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const ouvrir = boiteAmbiances.hidden;
+  boiteAmbiances.hidden = !ouvrir;
+  btnAmbiances.setAttribute('aria-expanded', String(ouvrir));
+});
+document.addEventListener('click', (e) => { if (!boiteAmbiances.hidden && !boiteAmbiances.contains(e.target)) fermerAmbiances(); });
+majAmbiances();
+
 const btnVues = $('#btn-vues');
 function fermerVues() { barreVues.hidden = true; btnVues.setAttribute('aria-expanded', 'false'); }
 btnVues.addEventListener('click', (e) => {
@@ -709,7 +747,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux };
+window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

@@ -80,6 +80,8 @@ body.integre .marque { display: none; }
 .vues[hidden] { display: none; }
 .vues button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 9px; font-size: 14px; font-weight: 500; }
 .vues button:hover { background: rgba(0, 0, 0, .06); }
+.vues button[aria-current="true"] { font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.vues-conteneur[hidden] { display: none; }
 
 /* ---- repères 3D ---- */
 .pastille {

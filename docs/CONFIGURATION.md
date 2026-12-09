@@ -91,6 +91,16 @@ dans l'autre selon la bascule.
 - `vues` : `{ "libelle", "position", "cible" }` ou `{ "libelle", "cibleNoeud", "decalage" }`.
   `barreVues` donne la liste du menu Points de vue, `vueInitiale` la vue d'arrivée.
 
+## Ambiances et publication
+
+- `variantes` : liste `{ "id", "nom", "rendu" }` ; `varianteActive` : id affichée à l'ouverture.
+  À partir de deux ambiances, un menu (bouton soleil) les propose au visiteur.
+- `publication` (version édition seulement) : `{ "depot": "compte/depot", "branche": "main",
+  "client": "chemin/du/json/client", "edition": "chemin/du/json/edition" }`. Le bouton « Enregistrer
+  sur la démo client » y écrit les deux fichiers via l'API GitHub.
+- `export` (version édition seulement) : valeurs remises dans le JSON client (`modele`, `theme`,
+  `logo`, `reglagesAutorises`).
+
 ## Rendu (produit par le panneau de réglages)
 
 ```json

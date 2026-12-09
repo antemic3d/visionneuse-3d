@@ -14,6 +14,8 @@ const CSS = `
 .reglages{--rg:var(--accent,var(--vert,#156d42));--rg-texte:var(--accent-texte,#fff);color:#000;position:absolute;top:76px;left:18px;width:300px;max-height:calc(100% - 110px);overflow:auto;z-index:6;
   background:rgba(255,255,255,.96);border-radius:10px;box-shadow:0 6px 24px rgba(15,81,49,.16);padding:14px 14px 12px;font-size:13px}
 .reglages [hidden]{display:none!important}
+.reglages .histo{margin:2px 0 4px}
+.reglages button:disabled{opacity:.4;cursor:default}
 .scene:has(.reglages:not(.ferme)) .fiche{left:336px}
 .reglages h2{margin:0 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#000}
 .reglages .aide{margin:0 0 8px;color:#000;font-size:12px}
@@ -46,18 +48,58 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   style.textContent = CSS;
   document.head.append(style);
 
-  // brouillon gardé dans ce navigateur
+  // brouillon gardé dans ce navigateur (par projet) : rendu en cours + ambiances
+  const cleProjet = `${CLE}:${window.visionneuse?.configUrl || location.pathname}`;
   try {
-    const b = JSON.parse(localStorage.getItem(CLE) || 'null');
-    if (b) rendu.appliquer(b);
+    const b = JSON.parse(localStorage.getItem(cleProjet) || 'null');
+    if (b?.rendu) {
+      rendu.appliquer(b.rendu);
+      if (Array.isArray(b.variantes)) { config.variantes = b.variantes; config.varianteActive = b.varianteActive; config.varianteCourante = b.varianteCourante; }
+    }
   } catch { /* stockage indisponible */ }
-  const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(rendu.exporter())); } catch { /* */ } };
+
+  // historique : chaque modification validée est mémorisée (Annuler / Rétablir, Ctrl+Z / Ctrl+Y)
+  const hist = { pile: [], i: -1, minuteur: null };
+  const instantane = () => JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null });
+  function memoriser() {
+    clearTimeout(hist.minuteur);
+    hist.minuteur = setTimeout(() => {
+      const s = instantane();
+      if (s === hist.pile[hist.i]) return;
+      hist.pile.length = hist.i + 1;
+      hist.pile.push(s);
+      if (hist.pile.length > 100) hist.pile.shift();
+      hist.i = hist.pile.length - 1;
+      majHisto();
+    }, 350);
+  }
+  const sauver = (avecHisto = true) => {
+    try {
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null }));
+    } catch { /* */ }
+    if (avecHisto) memoriser();
+  };
 
   const el = document.createElement('aside');
   el.className = 'reglages';
   el.innerHTML = `
     <h2>Réglages du rendu <button class="replier" title="Replier">–</button></h2>
     <p class="aide">Visible seulement avec #reglages. Les clients ne voient pas ce panneau.</p>
+    <div class="boutons histo">
+      <button id="rg-annuler" title="Annuler (Ctrl+Z)" disabled>↶ Annuler</button>
+      <button id="rg-retablir" title="Rétablir (Ctrl+Y)" disabled>↷ Rétablir</button>
+    </div>
+    <fieldset><legend>Ambiances</legend>
+      <label class="ligne">Ambiance <select id="rg-variantes"></select></label>
+      <div class="boutons">
+        <button id="rg-v-maj">Mettre à jour</button>
+        <button id="rg-v-ouverture">Ambiance d'ouverture</button>
+        <button id="rg-v-suppr">Supprimer</button>
+      </div>
+      <label class="ligne">Nouvelle <input type="text" id="rg-v-nom" placeholder="Nom, ex. Midi"></label>
+      <div class="boutons"><button id="rg-v-ajout">Enregistrer comme nouvelle ambiance</button></div>
+      <p class="aide">Une ambiance mémorise tout le rendu. Le client passe de l'une à l'autre avec le bouton soleil des outils ; ★ = ambiance affichée à l'ouverture.</p>
+    </fieldset>
     <fieldset><legend>Colorimétrie</legend>
       <label class="ligne">Tone mapping <select data-k="toneMapping">${Object.keys(TONE_MAPPINGS).map((k) => `<option>${k}</option>`).join('')}</select></label>
       <label>Exposition <input type="range" data-k="exposition" min="0.2" max="3" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
@@ -113,6 +155,14 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <label class="ligne">Position <span class="xyz"><input type="number" step="0.05" data-p="0"><input type="number" step="0.05" data-p="1"><input type="number" step="0.05" data-p="2"></span></label>
         <p class="aide">Déplacez la lumière avec les flèches dans la vue 3D.</p>
       </div>
+    </fieldset>
+    <fieldset id="rg-pub" hidden><legend>Démo client</legend>
+      <label class="ligne">Jeton GitHub <input type="password" id="rg-jeton" placeholder="github_pat_…" autocomplete="off"></label>
+      <div class="boutons">
+        <button class="principal" id="rg-publier-gh">Enregistrer sur la démo client</button>
+        <button id="rg-oublier">Oublier le jeton</button>
+      </div>
+      <p class="aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.</p>
     </fieldset>
     <fieldset><legend>Enregistrer et publier</legend>
       <div class="boutons">
@@ -198,6 +248,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     remplirLumiere();
     majMarqueurs();
     $('#rg-json').value = JSON.stringify({ rendu: rendu.exporter() }, null, 2);
+    remplirAmbiances();
   }
   function remplirLumiere() {
     const l = etat().lumieres.find((x) => x.id === choisie);
@@ -242,6 +293,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       }
       await majLumiere(false);
       sauver();
+    } else if (i.id === 'rg-variantes') {
+      if (i.value) window.visionneuse?.choisirAmbiance?.(i.value);
     } else if (i.id === 'rg-liste') {
       choisie = i.value;
       remplirLumiere();
@@ -261,6 +314,85 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     r.dispatchEvent(new Event('input', { bubbles: true }));
   });
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList?.contains('saisie')) e.target.blur(); });
+
+  // ---- configuration complète (édition) ou JSON client (export appliqué) ----
+  function construireConfig(pourClient) {
+    const complet = structuredClone(config ?? {});
+    complet.rendu = rendu.exporter();
+    delete complet.varianteCourante;
+    if (!complet.variantes?.length) delete complet.variantes;
+    if (String(complet.modele).startsWith('/_blob/')) complet.modele = complet.modeleFichier || 'modele.glb';   // copie claude.ai
+    delete complet.modeleFichier; delete complet.lienLecture;
+    if (pourClient && complet.export) {   // version édition → JSON client
+      const ex = complet.export;
+      if (ex.modele) complet.modele = ex.modele;
+      if (ex.theme) complet.theme = ex.theme;
+      if (ex.logo) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
+      if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;
+      delete complet.export; delete complet.publication;
+    }
+    return complet;
+  }
+
+  // ---- historique ----
+  function majHisto() {
+    $('#rg-annuler').disabled = hist.i <= 0;
+    $('#rg-retablir').disabled = hist.i >= hist.pile.length - 1;
+  }
+  async function allerHisto(d) {
+    const j = hist.i + d;
+    if (j < 0 || j >= hist.pile.length) return;
+    clearTimeout(hist.minuteur);
+    hist.i = j;
+    const s = JSON.parse(hist.pile[j]);
+    rendu.etat = structuredClone(RENDU_DEFAUT);
+    await rendu.appliquer(s.rendu);
+    config.variantes = s.variantes; config.varianteActive = s.varianteActive;
+    sauver(false);
+    remplir();
+    window.visionneuse?.majAmbiances?.();
+    majHisto();
+  }
+  window.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.target.closest?.('input[type=text], input[type=password], textarea')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); allerHisto(-1); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); allerHisto(1); }
+  });
+
+  // ---- ambiances ----
+  function remplirAmbiances() {
+    const sel = $('#rg-variantes');
+    const liste = config.variantes ?? [];
+    sel.replaceChildren(...liste.map((v) => {
+      const o = document.createElement('option');
+      o.value = v.id;
+      o.textContent = (v.id === config.varianteActive ? '★ ' : '') + v.nom;
+      return o;
+    }));
+    if (!liste.length) { const o = document.createElement('option'); o.textContent = 'Aucune ambiance enregistrée'; o.value = ''; sel.append(o); }
+    sel.value = config.varianteCourante ?? liste[0]?.id ?? '';
+    for (const id of ['#rg-v-maj', '#rg-v-ouverture', '#rg-v-suppr']) $(id).disabled = !liste.length;
+  }
+  window.addEventListener('visionneuse:rendu', () => { remplir(); sauver(); });
+
+  // ---- publication GitHub (démo client) ----
+  const CLE_JETON = 'visionneuse-jeton-github';
+  const pub = config.publication;
+  $('#rg-pub').hidden = !pub?.depot;
+  try { $('#rg-jeton').value = localStorage.getItem(CLE_JETON) || ''; } catch { /* */ }
+  const b64 = (txt) => { const o = new TextEncoder().encode(txt); let s = ''; for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode(...o.subarray(i, i + 0x8000)); return btoa(s); };
+  async function ecrireGithub(jeton, chemin, contenu, message) {
+    const api = `https://api.github.com/repos/${pub.depot}/contents/${chemin.split('/').map(encodeURIComponent).join('/')}`;
+    const tetes = { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json' };
+    const lu = await fetch(`${api}?ref=${encodeURIComponent(pub.branche || 'main')}`, { headers: tetes, cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    if (lu.status === 401) throw new Error('jeton refusé (vérifiez-le ou créez-en un nouveau)');
+    if (lu.status === 403 || lu.status === 404) throw new Error(`accès refusé au dépôt ${pub.depot} (droit « Contents : read and write » requis)`);
+    const sha = lu.ok ? (await lu.json()).sha : undefined;
+    const res = await fetch(api, { method: 'PUT', headers: tetes, body: JSON.stringify({ message, content: b64(contenu), sha, branch: pub.branche || 'main' }), signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({}))).message || ''}`.trim());
+  }
 
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -289,18 +421,58 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       $('#rg-json').value = txt;
       try { await navigator.clipboard.writeText(txt); $('#rg-statut').textContent = 'Copié. Collez-le dans la discussion avec Claude.'; }
       catch { $('#rg-json').select(); $('#rg-statut').textContent = 'Copie refusée : sélectionnez le texte ci-dessous (Ctrl+C).'; }
+    } else if (b.id === 'rg-annuler') { allerHisto(-1);
+    } else if (b.id === 'rg-retablir') { allerHisto(1);
+    } else if (b.id === 'rg-v-ajout') {
+      const nom = $('#rg-v-nom').value.trim();
+      if (!nom) { $('#rg-v-nom').focus(); $('#rg-statut').textContent = 'Donnez un nom à la nouvelle ambiance.'; return; }
+      config.variantes ??= [];
+      const id = `amb-${Date.now().toString(36)}`;
+      config.variantes.push({ id, nom, rendu: rendu.exporter() });
+      config.varianteActive ??= id;
+      config.varianteCourante = id;
+      $('#rg-v-nom').value = '';
+      sauver(); remplirAmbiances(); window.visionneuse?.majAmbiances?.();
+      $('#rg-statut').textContent = `Ambiance « ${nom} » enregistrée.`;
+    } else if (b.id === 'rg-v-maj') {
+      const v = config.variantes?.find((x) => x.id === $('#rg-variantes').value);
+      if (!v) return;
+      v.rendu = rendu.exporter();
+      sauver(); $('#rg-statut').textContent = `Ambiance « ${v.nom} » mise à jour avec le rendu affiché.`;
+    } else if (b.id === 'rg-v-ouverture') {
+      const v = config.variantes?.find((x) => x.id === $('#rg-variantes').value);
+      if (!v) return;
+      config.varianteActive = v.id;
+      sauver(); remplirAmbiances(); $('#rg-statut').textContent = `« ${v.nom} » s'affichera à l'ouverture.`;
+    } else if (b.id === 'rg-v-suppr') {
+      const id = $('#rg-variantes').value;
+      const v = config.variantes?.find((x) => x.id === id);
+      if (!v) return;
+      config.variantes = config.variantes.filter((x) => x.id !== id);
+      if (config.varianteActive === id) config.varianteActive = config.variantes[0]?.id ?? null;
+      if (config.varianteCourante === id) config.varianteCourante = config.varianteActive;
+      sauver(); remplirAmbiances(); window.visionneuse?.majAmbiances?.();
+      $('#rg-statut').textContent = `Ambiance « ${v.nom} » supprimée (Annuler pour revenir).`;
+    } else if (b.id === 'rg-oublier') {
+      try { localStorage.removeItem(CLE_JETON); } catch { /* */ }
+      $('#rg-jeton').value = '';
+      $('#rg-statut').textContent = 'Jeton effacé de ce navigateur.';
+    } else if (b.id === 'rg-publier-gh') {
+      const jeton = $('#rg-jeton').value.trim();
+      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = 'Collez d\u2019abord votre jeton GitHub.'; return; }
+      try { localStorage.setItem(CLE_JETON, jeton); } catch { /* */ }
+      b.disabled = true;
+      $('#rg-statut').textContent = 'Publication sur la démo client…';
+      try {
+        const msg = 'Démo client : réglages enregistrés depuis l\u2019éditeur';
+        await ecrireGithub(jeton, pub.client, JSON.stringify(construireConfig(true), null, 2) + '\n', msg);
+        if (pub.edition) await ecrireGithub(jeton, pub.edition, JSON.stringify(construireConfig(false), null, 2) + '\n', msg);
+        $('#rg-statut').textContent = 'Enregistré : la démo client sera à jour dans 1 à 2 minutes.';
+      } catch (err) {
+        $('#rg-statut').textContent = `Échec de la publication : ${err.name === 'TimeoutError' ? 'GitHub ne répond pas' : err.message}.`;
+      } finally { b.disabled = false; }
     } else if (b.id === 'rg-telecharger') {
-      const complet = { ...structuredClone(config ?? {}), rendu: rendu.exporter() };
-      if (String(complet.modele).startsWith('/_blob/')) complet.modele = complet.modeleFichier || 'modele.glb';   // copie claude.ai
-      delete complet.modeleFichier; delete complet.lienLecture;
-      if (complet.export) {   // version édition : le fichier téléchargé est directement le JSON client
-        const ex = complet.export;
-        if (ex.modele) complet.modele = ex.modele;
-        if (ex.theme) complet.theme = ex.theme;
-        if (ex.logo) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
-        if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;
-        delete complet.export;
-      }
+      const complet = construireConfig(true);
       const txt = JSON.stringify(complet, null, 2);
       const nom = (window.visionneuse?.configUrl || 'projet.json').split('/').pop().split('?')[0] || 'projet.json';
       $('#rg-json').value = txt;
@@ -330,7 +502,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         if (!html.includes('id="rendu-enregistre"')) throw new Error('page source introuvable');
         const json = JSON.stringify(rendu.exporter()).replace(/</g, '\\u003c');
         html = html.replace(/(<script type="application\/json" id="rendu-enregistre">)[\s\S]*?(<\/script>)/, `$1${json}$2`);
-        try { localStorage.removeItem(CLE); } catch { /* */ }
+        try { localStorage.removeItem(CLE); localStorage.removeItem(cleProjet); } catch { /* */ }
         await art.publish(html);
         statut.textContent = 'Enregistré : la page se recharge avec ce rendu.';
       } catch (err) {
@@ -346,11 +518,10 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       catch { $('#rg-statut').textContent = 'Lien ci-dessous (copie automatique refusée).'; }
     } else if (b.id === 'rg-defaut') {
       rendu.etat = structuredClone(RENDU_DEFAUT);
-      rendu.hdriCourante = null;
       await rendu.appliquer({});
       sauver(); remplir();
     } else if (b.id === 'rg-config') {
-      try { localStorage.removeItem(CLE); } catch { /* */ }
+      try { localStorage.removeItem(cleProjet); localStorage.removeItem(CLE); } catch { /* */ }
       location.reload();
     }
   });
@@ -360,4 +531,5 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   for (const n of el.querySelectorAll('[data-claude]')) n.hidden = !surClaude;
 
   remplir();
+  hist.pile = [instantane()]; hist.i = 0; majHisto();
 }

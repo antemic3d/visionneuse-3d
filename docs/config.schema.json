@@ -542,6 +542,54 @@
           "type": "boolean"
         }
       }
+    },
+    "variantes": {
+      "type": "array",
+      "description": "Ambiances proposées (menu soleil) ; chacune mémorise un rendu complet",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "rendu"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "rendu": {
+            "$ref": "#/properties/rendu"
+          }
+        }
+      }
+    },
+    "varianteActive": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "id de l'ambiance affichée à l'ouverture"
+    },
+    "publication": {
+      "type": "object",
+      "description": "Version édition : où l'éditeur enregistre sur GitHub (jeton saisi dans l'éditeur)",
+      "properties": {
+        "depot": {
+          "type": "string"
+        },
+        "branche": {
+          "type": "string"
+        },
+        "client": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        }
+      }
     }
   },
   "$defs": {

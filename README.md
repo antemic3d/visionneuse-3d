@@ -22,6 +22,26 @@ La version édition charge le même modèle que la version client. Son bouton «
 configuration » produit directement le JSON client (chemins remis à côté du JSON, éditeur bloqué) :
 il suffit de remplacer `projets/canopee/canopee.json` par ce fichier.
 
+## Éditeur : enregistrer sur la démo client
+
+Dans la version édition (`#reglages`) :
+
+- **Annuler / Rétablir** (ou Ctrl+Z / Ctrl+Y) : revient sur chaque modification.
+- **Ambiances** : « Enregistrer comme nouvelle ambiance » mémorise tout le rendu sous un nom. Le client
+  passe d'une ambiance à l'autre avec le bouton soleil des outils (visible à partir de deux ambiances).
+  « Ambiance d'ouverture » (★) choisit celle affichée au chargement.
+- **Démo client > Enregistrer sur la démo client** : publie le rendu et les ambiances sur GitHub ; le lien
+  client est à jour 1 à 2 minutes plus tard. Il faut un jeton GitHub, créé une fois par personne :
+  1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.
+  2. Resource owner : `antemic3d` ; Repository access : **Only select repositories** > `visionneuse-3d`.
+  3. Permissions > Repository permissions > **Contents : Read and write**. Expiration au choix.
+  4. Generate token, copier le jeton (`github_pat_…`) et le coller dans le champ « Jeton GitHub » de l'éditeur.
+  Le jeton reste dans le navigateur (« Oublier le jeton » l'efface).
+- **Télécharger la configuration** : produit le JSON client final, à installer sur le serveur du client.
+
+Le brouillon (réglages non publiés) est gardé dans le navigateur ; « Revenir à la config » l'efface et
+recharge la version publiée.
+
 ## Contenu du dépôt
 
 ```
