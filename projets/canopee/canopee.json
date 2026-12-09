@@ -10,7 +10,7 @@
     "sousTitre": "Protection multi-aléas des vignes",
     "titrePage": "Bienesis · Canopée — Visionneuse 3D"
   },
-  "reglagesAutorises": true,
+  "reglagesAutorises": false,
   "animation": {
     "clip": "Scene",
     "sens": "fermeture",

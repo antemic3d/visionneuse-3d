@@ -524,6 +524,24 @@
           }
         }
       }
+    },
+    "export": {
+      "type": "object",
+      "description": "Version édition : valeurs remises dans le JSON téléchargé, pour obtenir directement le JSON client",
+      "properties": {
+        "modele": {
+          "type": "string"
+        },
+        "theme": {
+          "type": "string"
+        },
+        "logo": {
+          "type": "string"
+        },
+        "reglagesAutorises": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "$defs": {

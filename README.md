@@ -11,12 +11,24 @@ chaque projet tient ensuite en **trois fichiers** posés dans un dossier :
 
 Démonstration : le projet Canopée de Bienesis, dans `projets/canopee/`.
 
+## Liens de la démonstration
+
+| Pour qui | Adresse |
+| --- | --- |
+| Client (lecture seule) | https://antemic3d.github.io/visionneuse-3d/visionneuse/?projet=../projets/canopee/canopee.json |
+| Équipe (éditeur) | https://antemic3d.github.io/visionneuse-3d/visionneuse/?projet=../projets/canopee-edition-b5e035/canopee.json#reglages |
+
+La version édition charge le même modèle que la version client. Son bouton « Télécharger la
+configuration » produit directement le JSON client (chemins remis à côté du JSON, éditeur bloqué) :
+il suffit de remplacer `projets/canopee/canopee.json` par ce fichier.
+
 ## Contenu du dépôt
 
 ```
 visionneuse/            moteur : à copier tel quel sur le serveur, ne pas modifier
 projets/
   canopee/              exemple complet : canopee.glb, canopee.json, theme.css, logo.png
+  canopee-edition-…/    même projet, éditeur ouvert (JSON seul, pointe vers canopee/)
   modele/               point de départ d'un nouveau projet
 docs/
   CONFIGURATION.md      référence de tous les champs du JSON

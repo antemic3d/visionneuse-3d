@@ -293,6 +293,14 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       const complet = { ...structuredClone(config ?? {}), rendu: rendu.exporter() };
       if (String(complet.modele).startsWith('/_blob/')) complet.modele = complet.modeleFichier || 'modele.glb';   // copie claude.ai
       delete complet.modeleFichier; delete complet.lienLecture;
+      if (complet.export) {   // version édition : le fichier téléchargé est directement le JSON client
+        const ex = complet.export;
+        if (ex.modele) complet.modele = ex.modele;
+        if (ex.theme) complet.theme = ex.theme;
+        if (ex.logo) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
+        if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;
+        delete complet.export;
+      }
       const txt = JSON.stringify(complet, null, 2);
       const nom = (window.visionneuse?.configUrl || 'projet.json').split('/').pop().split('?')[0] || 'projet.json';
       $('#rg-json').value = txt;
