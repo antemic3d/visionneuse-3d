@@ -408,10 +408,10 @@
   "vueInitiale": "generale",
   "rendu": {
     "toneMapping": "ACESFilmic",
-    "exposition": 0.77,
+    "exposition": 0.65,
     "saturation": 1.17,
     "contraste": 1.12,
-    "luminosite": 0.92,
+    "luminosite": 0.88,
     "nettete": 0.17,
     "grain": 0.03,
     "vigne": {
@@ -431,14 +431,14 @@
       "ecartementZ": 0,
       "opaciteVigne": 0.04,
       "couleur": "#ef4d4de3",
-      "etiquetteFond": "#a45656",
+      "etiquetteFond": "#ef4d4d",
       "etiquetteTexte": "#ffffff",
-      "etiquetteBordure": "#a45656",
+      "etiquetteBordure": "#ef4d4d",
       "etiquettePolice": "Geist",
       "longueurX": 0,
       "longueurY": 0,
       "longueurZ": -0.31,
-      "largeurX": -0.42,
+      "largeurX": 0.04,
       "largeurY": 0,
       "largeurZ": 0,
       "hauteurX": 0.02,
@@ -461,7 +461,9 @@
       "longueurX": 0,
       "longueurZ": -1,
       "longueurEtiquetteX": 0,
-      "largeurX": 0.075
+      "largeurX": 0.075,
+      "etiquetteFond": "#a45656",
+      "etiquetteBordure": "#a45656"
     },
     "niveaux": {
       "rognage": {
@@ -614,14 +616,14 @@
   "vueMesures": {
     "vue": {
       "position": [
-        -2.213,
-        1.626,
-        4.434
+        -1.816,
+        3.019,
+        4.153
       ],
       "cible": [
-        -0.019,
-        0.91,
-        0.114
+        -0.096,
+        0.967,
+        0.308
       ]
     },
     "bloquee": true,
