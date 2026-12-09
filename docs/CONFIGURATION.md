@@ -69,7 +69,14 @@ dans l'autre selon la bascule.
   - `surbrillance:<rôle>` colore les pièces d'un rôle ;
   - `vigneOpaque` rend la végétation opaque (elle est translucide sinon) ;
   - `solCoupe` affiche le sol en coupe et les objets de `sousSol`.
-- `vue` : clé de `vues` vers laquelle la caméra se déplace.
+- `vue` : clé de `vues` vers laquelle la caméra se déplace, ou vue propre au point
+  `{ "position": [x, y, z], "cible": [x, y, z] }` (la cible est le pivot de la caméra), ou `null` (la caméra ne bouge pas).
+  Les points sont numérotés dans l'ordre de la liste.
+
+Dans l'éditeur, la section « Points d'intérêt : contenu, emplacement, vue » permet de créer, supprimer et
+réordonner les points, de modifier leurs textes, de les placer d'un clic sur le modèle (ou avec les flèches
+de déplacement ou les champs X, Y, Z) et de définir leur vue : cadrer à la souris, « Définir la vue :
+cliquer le pivot », puis cliquer sur le modèle.
 - `etat: "ouvert"` : le point n'apparaît qu'ouvert ; le choisir ouvre le produit.
 
 ## Rôles, matériaux, masques

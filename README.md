@@ -30,6 +30,7 @@ Dans la version édition (`#reglages`) :
 - **Ambiances** : « Enregistrer comme nouvelle ambiance » mémorise tout le rendu sous un nom. Le client
   passe d'une ambiance à l'autre avec le bouton soleil des outils (visible à partir de deux ambiances).
   « Ambiance d'ouverture » (★) choisit celle affichée au chargement.
+- **Démo client > Copier le lien client** : copie le lien en lecture seule à envoyer au client.
 - **Démo client > Enregistrer sur la démo client** : publie le rendu et les ambiances sur GitHub ; le lien
   client est à jour 1 à 2 minutes plus tard. Il faut un jeton GitHub, créé une fois par personne :
   1. GitHub > photo de profil > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** > Generate new token.

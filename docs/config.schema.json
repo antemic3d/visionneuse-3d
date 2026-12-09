@@ -266,11 +266,35 @@
             }
           },
           "vue": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "position",
+                  "cible"
+                ],
+                "properties": {
+                  "position": {
+                    "$ref": "#/$defs/vec3"
+                  },
+                  "cible": {
+                    "$ref": "#/$defs/vec3"
+                  }
+                }
+              }
+            ],
+            "description": "Nom d'une vue de config.vues, vue propre au point { position, cible } (cible = pivot), ou null"
           },
           "etat": {
             "enum": [
               "tous",
+              "ferme",
               "ouvert"
             ]
           }

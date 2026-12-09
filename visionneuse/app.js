@@ -482,32 +482,45 @@ const etat = { point: null, cotes: false };
 const surbrillanceMats = new Map();
 const pastilles = new Map();
 const listePoints = $('#liste-points');
-if (!config.points?.length) $('.parcours').hidden = true;
 if (!config.cotes || !Object.keys(config.cotes).length) $('#cotes').hidden = true;
 
-for (const p of config.points ?? []) {
-  const li = document.createElement('li');
-  const btn = document.createElement('button');
-  btn.setAttribute('aria-pressed', 'false');
-  btn.innerHTML = `<span class="num">${p.numero}</span><span>${p.court ?? p.titre}</span>`;
-  btn.title = p.etat === 'ouvert' ? `${p.titre} (${libelles.ouvert.toLowerCase()})` : p.titre;
-  btn.addEventListener('click', () => activerPoint(etat.point === p.id ? null : p.id));
-  li.append(btn);
-  listePoints.append(li);
+// (re)construit pastilles et liste à partir de config.points ; l'éditeur l'appelle après chaque modification
+function construirePoints() {
+  for (const { el } of pastilles.values()) el.remove();
+  pastilles.clear();
+  listePoints.innerHTML = '';
+  $('.parcours').hidden = !config.points?.length;
+  (config.points ?? []).forEach((p, i) => {
+    p.numero = i + 1;   // numérotation dans l'ordre de la liste
+    p.ancre ??= { point: [0, 1, 0] };
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = `<span class="num"></span><span></span>`;
+    btn.children[0].textContent = p.numero;
+    btn.children[1].textContent = p.court || p.titre || `Point ${p.numero}`;
+    btn.title = p.etat === 'ouvert' ? `${p.titre} (${libelles.ouvert.toLowerCase()})` : (p.titre ?? '');
+    btn.addEventListener('click', () => activerPoint(etat.point === p.id ? null : p.id));
+    li.append(btn);
+    listePoints.append(li);
 
-  const el = document.createElement('button');
-  el.className = 'pastille';
-  el.textContent = p.numero;
-  const etiq = document.createElement('span');
-  etiq.className = 'etiquette';
-  etiq.textContent = p.titre;
-  el.append(etiq);
-  el.title = p.titre;
-  el.addEventListener('click', () => activerPoint(etat.point === p.id ? null : p.id));
-  calque.append(el);
-  const noeud = p.ancre.noeud ? parNom.get(p.ancre.noeud) : null;
-  pastilles.set(p.id, { p, el, btn, noeud, decalage: new THREE.Vector3(...(p.ancre.decalage ?? [0, 0, 0])), point: new THREE.Vector3(...(p.ancre.point ?? [0, 0, 0])) });
+    const el = document.createElement('button');
+    el.className = 'pastille';
+    el.textContent = p.numero;
+    const etiq = document.createElement('span');
+    etiq.className = 'etiquette';
+    etiq.textContent = p.titre ?? '';
+    el.append(etiq);
+    el.title = p.titre ?? '';
+    el.addEventListener('click', () => activerPoint(etat.point === p.id ? null : p.id));
+    calque.append(el);
+    const noeud = p.ancre.noeud ? parNom.get(p.ancre.noeud) : null;
+    pastilles.set(p.id, { p, el, btn, noeud, decalage: new THREE.Vector3(...(p.ancre.decalage ?? [0, 0, 0])), point: new THREE.Vector3(...(p.ancre.point ?? [0, 0, 0])) });
+  });
+  if (etat.point && !config.points.some((x) => x.id === etat.point)) etat.point = null;
+  try { appliquerEtat(); } catch { /* premier appel : l'état n'est pas encore prêt */ }
 }
+construirePoints();
 
 function surbrillance(role, oui) {
   const couleur = new THREE.Color(config.surbrillance?.[role] ?? '#2fae66');
@@ -601,6 +614,7 @@ function activerPoint(id) {
   if (p?.etat === 'ouvert' && anim.cible !== ouvertT) deployer(true);
   appliquerEtat();
   if (p?.vue) allerVue(p.vue);
+  window.dispatchEvent(new CustomEvent('visionneuse:point', { detail: id }));
 }
 
 // ---------------------------------------------------------------------------
@@ -608,7 +622,8 @@ function activerPoint(id) {
 // ---------------------------------------------------------------------------
 const vol = { de: null, vers: null, t: 1, duree: 0.9 };
 function vueCible(id) {
-  const v = config.vues[id];
+  // une vue est un nom de config.vues, ou une vue propre au point : { position, cible }
+  const v = typeof id === 'object' && id ? id : config.vues[id];
   if (!v) return null;
   if (v.cibleNoeud && parNom.get(v.cibleNoeud)) {
     const c = parNom.get(v.cibleNoeud).getWorldPosition(new THREE.Vector3());
@@ -816,7 +831,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX };
+window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

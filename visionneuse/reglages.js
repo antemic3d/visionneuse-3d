@@ -36,6 +36,8 @@ const CSS = `
 .reglages .couleur input.hexa:focus{border-color:var(--rg);outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--rg) 25%,transparent)}
 .reglages .couleur .opacite{grid-column:1/-1;display:grid;grid-template-columns:44px 1fr 56px;gap:5px;align-items:center}
 .reglages .couleur .opacite small{font-size:11px;color:#000}
+.reglages button.actif{outline:3px solid color-mix(in srgb,var(--rg) 35%,transparent)}
+.reglages textarea[data-pt]{height:auto;font:inherit;font-size:12.5px;margin:0;padding:4px 6px;color:#000}
 .reglages details.sous{margin:4px 0;padding:2px 0 2px 8px;border-left:2px solid color-mix(in srgb,var(--rg) 35%,#fff)}
 .reglages details.sous summary{cursor:pointer;font-weight:600;color:#000;padding:3px 0}
 .reglages details.sous summary span{font-weight:400;color:#444}
@@ -66,11 +68,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       rendu.appliquer(b.rendu);
       if (Array.isArray(b.variantes)) { config.variantes = b.variantes; config.varianteActive = b.varianteActive; config.varianteCourante = b.varianteCourante; }
     }
+    if (Array.isArray(b?.points)) { config.points = b.points; window.visionneuse?.construirePoints?.(); }
   } catch { /* stockage indisponible */ }
 
   // historique : chaque modification validée est mémorisée (Annuler / Rétablir, Ctrl+Z / Ctrl+Y)
   const hist = { pile: [], i: -1, minuteur: null };
-  const instantane = () => JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null });
+  const instantane = () => JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, points: config.points ?? [] });
   function memoriser() {
     clearTimeout(hist.minuteur);
     hist.minuteur = setTimeout(() => {
@@ -85,7 +88,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   const sauver = (avecHisto = true) => {
     try {
-      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null }));
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [] }));
     } catch { /* */ }
     if (avecHisto) memoriser();
   };
@@ -130,7 +133,34 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <label class="ligne">Fond <select data-k="hdri.fond"><option value="ciel">Ciel en dégradé</option><option value="hdri">HDRI</option></select></label>
       <label>Flou du fond <input type="range" data-k="hdri.flou" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
     </fieldset>
-    <fieldset><legend>Points d'intérêt</legend>
+    <fieldset id="rg-points"><legend>Points d'intérêt : contenu, emplacement, vue</legend>
+      <label class="ligne">Point <select id="rg-pt"></select></label>
+      <div class="boutons">
+        <button id="rg-pt-ajout">+ Nouveau point</button>
+        <button id="rg-pt-haut" title="Monter dans la liste">↑</button><button id="rg-pt-bas" title="Descendre dans la liste">↓</button>
+        <button id="rg-pt-suppr">Supprimer</button>
+      </div>
+      <div id="rg-pt-detail">
+        <label class="ligne">Titre <input type="text" data-pt="titre"></label>
+        <label class="ligne">Nom court <input type="text" data-pt="court" placeholder="Bouton du bas"></label>
+        <label class="ligne">Sous-titre <input type="text" data-pt="sousTitre"></label>
+        <label class="ligne">Texte <textarea data-pt="texte" rows="4"></textarea></label>
+        <label class="ligne">Visible <select data-pt="etat"><option value="tous">Replié et déployé</option><option value="ferme">Replié seulement</option><option value="ouvert">Déployé seulement</option></select></label>
+        <p class="sous-titre">Emplacement</p>
+        <div class="boutons"><button id="rg-pt-placer" class="principal">Placer d'un clic sur le modèle</button></div>
+        <label class="ligne">Flèches <input type="checkbox" id="rg-pt-fleches" checked style="justify-self:start"></label>
+        <div class="xyz"><input type="text" inputmode="decimal" data-pt-xyz="0" aria-label="X"><input type="text" inputmode="decimal" data-pt-xyz="1" aria-label="Y"><input type="text" inputmode="decimal" data-pt-xyz="2" aria-label="Z"></div>
+        <p class="aide" id="rg-pt-ancre"></p>
+        <p class="sous-titre">Vue caméra</p>
+        <label class="ligne">Vue <select id="rg-pt-vue"></select></label>
+        <div class="boutons"><button id="rg-pt-pivot" class="principal">Définir la vue : cliquer le pivot</button><button id="rg-pt-apercu">Aperçu</button></div>
+        <p class="aide">Cadre la vue à la souris, clique « Définir la vue », puis clique sur le modèle : le point cliqué devient le pivot de la caméra, qui garde sa position actuelle. Échap annule.</p>
+        <label class="ligne">Effets <input type="text" data-pt="effets" placeholder="vigneOpaque, niveau:rognage"></label>
+        <p class="aide" id="rg-pt-effets"></p>
+      </div>
+      <div class="statut" id="rg-pt-statut"></div>
+    </fieldset>
+    <fieldset><legend>Points d'intérêt : apparence</legend>
       <label class="ligne">Fond <input type="color" data-k="points.fond"></label>
       <label class="ligne">Texte <input type="color" data-k="points.texte"></label>
       <label class="ligne">Bordure <input type="color" data-k="points.bordure"></label>
@@ -216,8 +246,10 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <button id="rg-oublier">Oublier le jeton</button>
         <button id="rg-invitation">Copier le lien d'invitation</button>
       </div>
+      <div class="boutons"><button class="principal" id="rg-lien-client">Copier le lien client</button></div>
       <p class="aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.
-        Le lien d'invitation contient le jeton : à envoyer en privé à votre associé ; en l'ouvrant, son éditeur l'enregistre.</p>
+        Le lien d'invitation contient le jeton : à envoyer en privé à votre associé ; en l'ouvrant, son éditeur l'enregistre.
+        Le lien client ouvre la démo en lecture seule, sans éditeur : c'est celui à envoyer au client.</p>
     </fieldset>
     <fieldset><legend>Enregistrer et publier</legend>
       <div class="boutons">
@@ -364,6 +396,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     majMarqueurs();
     $('#rg-json').value = JSON.stringify({ rendu: rendu.exporter() }, null, 2);
     remplirAmbiances();
+    if (typeof remplirPoints === 'function') try { remplirPoints(); } catch { /* section pas encore prête */ }
   }
   function remplirLumiere() {
     const l = etat().lumieres.find((x) => x.id === choisie);
@@ -495,6 +528,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     rendu.etat = structuredClone(RENDU_DEFAUT);
     await rendu.appliquer(s.rendu);
     config.variantes = s.variantes; config.varianteActive = s.varianteActive;
+    if (Array.isArray(s.points)) { config.points = s.points; window.visionneuse?.construirePoints?.(); }
     sauver(false);
     remplir();
     window.visionneuse?.majAmbiances?.();
@@ -539,6 +573,20 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   try { $('#rg-jeton').value = localStorage.getItem(CLE_JETON) || ''; } catch { /* */ }
   const b64 = (txt) => { const o = new TextEncoder().encode(txt); let s = ''; for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode(...o.subarray(i, i + 0x8000)); return btoa(s); };
+  // lien de lecture seule : même visionneuse, JSON client de "publication" (chemins du dépôt)
+  function lienClient() {
+    const pub = config?.publication;
+    if (!pub?.client) return null;
+    const cfg = new URL(window.visionneuse?.configUrl || location.href, location.href);
+    const racine = pub.edition && cfg.pathname.endsWith(`/${pub.edition}`)
+      ? cfg.pathname.slice(0, -pub.edition.length) : new URL('../', location.href).pathname;
+    const cible = (racine + pub.client).split('/');
+    const ici = location.pathname.split('/').slice(0, -1);
+    let n = 0;
+    while (n < ici.length && n < cible.length - 1 && ici[n] === cible[n]) n++;
+    const rel = [...Array(ici.length - n).fill('..'), ...cible.slice(n)].join('/');
+    return `${location.origin}${location.pathname}?projet=${rel}`;
+  }
   async function ecrireGithub(jeton, chemin, contenu, message) {
     const api = `https://api.github.com/repos/${pub.depot}/contents/${chemin.split('/').map(encodeURIComponent).join('/')}`;
     const tetes = { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json' };
@@ -622,6 +670,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       $('#rg-json').value = lien;
       try { await navigator.clipboard.writeText(lien); $('#rg-statut').textContent = 'Lien d\u2019invitation copié : envoyez-le en privé (il donne le droit de publier).'; }
       catch { $('#rg-json').select(); $('#rg-statut').textContent = 'Copiez le lien ci-dessous (Ctrl+C) et envoyez-le en privé.'; }
+    } else if (b.id === 'rg-lien-client') {
+      const lien = lienClient();
+      if (!lien) { $('#rg-statut').textContent = 'Lien client introuvable : « publication.client » manque dans la configuration.'; return; }
+      $('#rg-json').value = lien;
+      try { await navigator.clipboard.writeText(lien); $('#rg-statut').textContent = 'Lien client copié. Pensez à « Enregistrer sur la démo client » avant de l\u2019envoyer.'; }
+      catch { $('#rg-json').select(); $('#rg-statut').textContent = 'Copiez le lien client ci-dessous (Ctrl+C).'; }
     } else if (b.id === 'rg-oublier') {
       try { localStorage.removeItem(CLE_JETON); } catch { /* */ }
       $('#rg-jeton').value = '';
@@ -698,6 +752,178 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   // claude.ai : Enregistrer / Publier ; ailleurs : téléchargement du JSON
   const surClaude = !!window.claude?.use;
   for (const n of el.querySelectorAll('[data-claude]')) n.hidden = !surClaude;
+
+  // ---- points d'intérêt : contenu, emplacement (clic ou flèches), vue caméra (clic sur le pivot) ----
+  const V = window.visionneuse;
+  let ptChoisi = config.points?.[0]?.id ?? null;
+  let modeClic = null;   // 'placer' | 'pivot'
+  const arrondi = (v) => v.toArray().map((x) => Math.round(x * 1000) / 1000);
+  const pointCourant = () => config.points?.find((x) => x.id === ptChoisi);
+  const statutPt = (t) => { $('#rg-pt-statut').textContent = t; };
+  const porteur = new THREE.Object3D();
+  stage.scene.add(porteur);
+  const tcPt = new TransformControls(camera, canvas);
+  tcPt.setSize(0.7);
+  stage.scene.add(tcPt.getHelper());
+  tcPt.addEventListener('dragging-changed', (e) => { controls.enabled = !e.value; if (!e.value) sauverPts(false); });
+  const positionPastille = (id) => {
+    const e = V?.pastilles?.get(id);
+    if (!e) return null;
+    return e.noeud ? e.noeud.getWorldPosition(new THREE.Vector3()).add(e.decalage) : e.point.clone();
+  };
+  tcPt.addEventListener('objectChange', () => {
+    const p = pointCourant(), e = V?.pastilles?.get(ptChoisi);
+    if (!p || !e) return;
+    if (e.noeud) { e.decalage.copy(porteur.position).sub(e.noeud.getWorldPosition(new THREE.Vector3())); p.ancre.decalage = arrondi(e.decalage); }
+    else { e.point.copy(porteur.position); p.ancre.point = arrondi(porteur.position); }
+    remplirXyz(p);
+  });
+  function majGizmoPt() {
+    const pos = ptChoisi && $('#rg-pt-fleches').checked ? positionPastille(ptChoisi) : null;
+    if (pos) { porteur.position.copy(pos); tcPt.attach(porteur); } else tcPt.detach();
+  }
+  function remplirXyz(p) {
+    const v = p.ancre.noeud ? (p.ancre.decalage ?? [0, 0, 0]) : (p.ancre.point ?? [0, 0, 0]);
+    for (const i of el.querySelectorAll('[data-pt-xyz]')) if (document.activeElement !== i) i.value = (+v[+i.dataset.ptXyz]).toFixed(3);
+    $('#rg-pt-ancre').textContent = p.ancre.noeud
+      ? `Suit la pièce « ${p.ancre.noeud} » : X, Y, Z = décalage en m. « Placer d'un clic » le détache de la pièce.`
+      : 'Position X, Y, Z en mètres (X le long du rang, Y en hauteur, Z en travers).';
+  }
+  function remplirPoints() {
+    const sel = $('#rg-pt');
+    sel.innerHTML = '';
+    for (const p of config.points ?? []) {
+      const o = document.createElement('option');
+      o.value = p.id; o.textContent = `${p.numero}. ${p.court || p.titre || p.id}`;
+      sel.append(o);
+    }
+    if (!config.points?.some((x) => x.id === ptChoisi)) ptChoisi = config.points?.[0]?.id ?? null;
+    sel.value = ptChoisi ?? '';
+    const p = pointCourant();
+    $('#rg-pt-detail').hidden = !p;
+    for (const id of ['rg-pt-haut', 'rg-pt-bas', 'rg-pt-suppr']) $(`#${id}`).disabled = !p;
+    if (!p) { tcPt.detach(); return; }
+    for (const i of el.querySelectorAll('[data-pt]')) {
+      if (document.activeElement === i) continue;
+      const v = p[i.dataset.pt];
+      i.value = i.dataset.pt === 'effets' ? (v ?? []).join(', ') : (v ?? (i.dataset.pt === 'etat' ? 'tous' : ''));
+    }
+    remplirXyz(p);
+    const vs = $('#rg-pt-vue');
+    vs.innerHTML = '<option value="">Aucune (la caméra ne bouge pas)</option>'
+      + Object.entries(config.vues ?? {}).map(([k, v]) => `<option value="${k}">Vue « ${v.libelle ?? k} »</option>`).join('')
+      + '<option value="__perso">Vue propre au point</option>';
+    vs.value = p.vue && typeof p.vue === 'object' ? '__perso' : (p.vue ?? '');
+    const roles = Object.keys(config.roles ?? {}).map((r) => `surbrillance:${r}`);
+    $('#rg-pt-effets').textContent = `Séparés par des virgules : vigneOpaque, solCoupe, ${Object.keys(V?.niveaux ?? {}).map((n) => `niveau:${n}`).join(', ')}${roles.length ? `, ${roles.join(', ')}` : ''}.`;
+    majGizmoPt();
+  }
+  function sauverPts(reconstruire = true) {
+    if (reconstruire) V?.construirePoints?.();
+    remplirPoints();
+    sauver();
+  }
+  function choisirPoint(id) {
+    ptChoisi = id;
+    remplirPoints();
+  }
+  function modeCanvas(m) {
+    modeClic = m;
+    canvas.style.cursor = m ? 'crosshair' : '';
+    $('#rg-pt-placer').classList.toggle('actif', m === 'placer');
+    $('#rg-pt-pivot').classList.toggle('actif', m === 'pivot');
+    statutPt(m === 'placer' ? 'Clique sur le modèle pour placer le point (Échap pour annuler).'
+      : m === 'pivot' ? 'Clique sur le modèle : ce point deviendra le pivot de la caméra (Échap pour annuler).' : '');
+  }
+  // un clic (sans glisser) sur le modèle, hors pièces masquées
+  const ray = new THREE.Raycaster();
+  let appui = null;
+  canvas.addEventListener('pointerdown', (e) => { appui = modeClic ? { x: e.clientX, y: e.clientY } : null; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!modeClic || !appui || Math.hypot(e.clientX - appui.x, e.clientY - appui.y) > 5) return;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const visible = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+    const hit = ray.intersectObject(stage.root, true).find((h) => visible(h.object));
+    if (!hit) { statutPt('Aucune pièce sous le clic : vise le modèle.'); return; }
+    const p = pointCourant();
+    if (!p) return;
+    if (modeClic === 'placer') {
+      p.ancre = { point: arrondi(hit.point) };
+      modeCanvas(null);
+      sauverPts();
+      statutPt('Point placé. Ajuste avec les flèches ou les champs X, Y, Z.');
+    } else {
+      p.vue = { position: arrondi(camera.position), cible: arrondi(hit.point) };
+      modeCanvas(null);
+      sauverPts(false);
+      V?.allerVue?.(p.vue);
+      statutPt('Vue enregistrée : pivot sur le point cliqué, caméra à sa position actuelle.');
+    }
+  });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modeClic) modeCanvas(null); });
+
+  $('#rg-pt').addEventListener('change', (e) => { choisirPoint(e.target.value); V?.activerPoint?.(ptChoisi); });
+  $('#rg-pt-fleches').addEventListener('change', majGizmoPt);
+  el.addEventListener('input', (e) => {
+    const i = e.target, p = pointCourant();
+    if (!p) return;
+    if (i.dataset.pt) {
+      if (i.dataset.pt === 'effets') p.effets = i.value.split(',').map((x) => x.trim()).filter(Boolean);
+      else p[i.dataset.pt] = i.value;
+      V?.construirePoints?.();
+      const opt = [...$('#rg-pt').options].find((o) => o.value === p.id);
+      if (opt) opt.textContent = `${p.numero}. ${p.court || p.titre || p.id}`;
+      sauver();
+    }
+  });
+  el.addEventListener('change', (e) => {
+    const i = e.target, p = pointCourant();
+    if (!p || i.dataset.ptXyz === undefined) return;
+    const k = p.ancre.noeud ? 'decalage' : 'point';
+    const v = parseFloat(String(i.value).replace(',', '.'));
+    p.ancre[k] = [...(p.ancre[k] ?? [0, 0, 0])];
+    if (!Number.isNaN(v)) p.ancre[k][+i.dataset.ptXyz] = v;
+    sauverPts();
+  });
+  $('#rg-pt-vue').addEventListener('change', (e) => {
+    const p = pointCourant();
+    if (!p) return;
+    if (e.target.value === '__perso') { if (!(p.vue && typeof p.vue === 'object')) modeCanvas('pivot'); return; }
+    p.vue = e.target.value || null;
+    sauverPts(false);
+    if (p.vue) V?.allerVue?.(p.vue);
+  });
+  $('#rg-pt-pivot').addEventListener('click', () => modeCanvas(modeClic === 'pivot' ? null : 'pivot'));
+  $('#rg-pt-placer').addEventListener('click', () => modeCanvas(modeClic === 'placer' ? null : 'placer'));
+  $('#rg-pt-apercu').addEventListener('click', () => { const p = pointCourant(); if (p) V?.activerPoint?.(p.id); });
+  $('#rg-pt-ajout').addEventListener('click', () => {
+    config.points ??= [];
+    const id = `point-${Date.now().toString(36)}`;
+    config.points.push({ id, titre: 'Nouveau point', court: 'Nouveau', texte: '', etat: 'tous', effets: [], ancre: { point: arrondi(controls.target) }, vue: null });
+    ptChoisi = id;
+    sauverPts();
+    modeCanvas('placer');
+  });
+  $('#rg-pt-suppr').addEventListener('click', () => {
+    const i = config.points.findIndex((x) => x.id === ptChoisi);
+    if (i < 0) return;
+    config.points.splice(i, 1);
+    ptChoisi = config.points[Math.min(i, config.points.length - 1)]?.id ?? null;
+    sauverPts();
+    statutPt('Point supprimé (Annuler pour le récupérer).');
+  });
+  for (const [id, d] of [['rg-pt-haut', -1], ['rg-pt-bas', 1]]) {
+    $(`#${id}`).addEventListener('click', () => {
+      const i = config.points.findIndex((x) => x.id === ptChoisi), j = i + d;
+      if (i < 0 || j < 0 || j >= config.points.length) return;
+      [config.points[i], config.points[j]] = [config.points[j], config.points[i]];
+      sauverPts();
+    });
+  }
+  // un clic sur une pastille dans la vue sélectionne aussi le point dans l'éditeur
+  window.addEventListener('visionneuse:point', (e) => { if (e.detail && e.detail !== ptChoisi) choisirPoint(e.detail); });
+  remplirPoints();
 
   remplir();
   hist.pile = [instantane()]; hist.i = 0; majHisto();
