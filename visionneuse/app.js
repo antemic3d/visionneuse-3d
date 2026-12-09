@@ -225,21 +225,19 @@ for (const [id, n] of Object.entries(config.niveaux ?? {})) {
   $('#cotes').before(bt);
   // Rectangle vertical dans l'axe du rang, du sol à la hauteur (cahier : « rectangle sur toute
   // la longueur »), bord supérieur marqué. Lisible de face comme de trois quarts.
+  // Géométries unitaires : longueur, épaisseur et position se règlent ensuite (rendu.niveaux.<id>).
   const g = new THREE.Group();
-  const L = E.xMax - E.xMin, xc = (E.xMin + E.xMax) / 2;
+  const repere = new THREE.Group();
   const plan = new THREE.Mesh(
-    new THREE.PlaneGeometry(L, n.hauteur),
+    new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ color: n.couleur, transparent: true, opacity: n.opacite ?? 0.3, side: THREE.DoubleSide, depthWrite: false }),
   );
-  plan.position.set(xc, n.hauteur / 2, 0);
   plan.renderOrder = 2;
-  const ligne = new THREE.Mesh(
-    new THREE.BoxGeometry(L, 0.014, 0.014),
-    new THREE.MeshBasicMaterial({ color: n.couleurTrait || n.couleur }),
-  );
-  ligne.position.set(xc, n.hauteur, 0);
+  const ligne = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: n.couleurTrait || n.couleur }));
   ligne.renderOrder = 3;
-  g.add(plan, ligne);
+  repere.add(plan, ligne);
+  const groupeCote = new THREE.Group();
+  g.add(repere, groupeCote);
   g.visible = false;
   stage.scene.add(g);
   const label = document.createElement('div');
@@ -247,12 +245,20 @@ for (const [id, n] of Object.entries(config.niveaux ?? {})) {
   const sp = document.createElement('span');
   sp.textContent = n.libelle;
   label.append(sp);
-  label.style.setProperty('--trait', n.couleurTrait || n.couleur);
   if (n.libelleEnDessous) label.classList.add('dessous');
   label.hidden = true;
   calque.append(label);
-  niveaux[id] = { groupe: g, label, hauteur: n.hauteur, ancre: new THREE.Vector3(E.xMin + 0.05, n.hauteur, 0), bascule: false };
+  niveaux[id] = { groupe: g, repere, plan, ligne, groupeCote, label, hauteur: n.hauteur, ancre: new THREE.Vector3(), bascule: false };
 }
+// Valeurs de départ des réglages de repère (l'éditeur les affiche tant qu'elles n'ont pas été modifiées)
+const DEFAUTS_NIVEAUX = Object.fromEntries(Object.entries(niveaux).map(([id], idx) => {
+  const n = config.niveaux[id];
+  return [id, {
+    couleurPlan: n.couleur, opacitePlan: n.opacite ?? 0.3, couleurTrait: n.couleurTrait || n.couleur,
+    epaisseurTrait: 0.014, longueur: +(E.xMax - E.xMin).toFixed(3), ligneX: 0, ligneY: 0, ligneZ: 0,
+    coteCouleur: null, coteEpaisseur: null, coteX: +(0.3 + idx * 0.22).toFixed(3), coteY: 0, coteZ: 0,
+  }];
+}));
 
 // ---------------------------------------------------------------------------
 // Sol en coupe (ancrage)
@@ -278,14 +284,14 @@ const matCote = new THREE.MeshBasicMaterial({ color: '#1d1d1b', depthTest: false
 const geoTrait = new THREE.CylinderGeometry(1, 1, 1, 10, 1);
 const traits = [];
 const axeY = new THREE.Vector3(0, 1, 0);
-function trait(a, b) {
-  const d = b.clone().sub(a), m = new THREE.Mesh(geoTrait, matCote);
+function trait(a, b, mat = matCote, liste = traits) {
+  const d = b.clone().sub(a), m = new THREE.Mesh(geoTrait, mat);
   m.position.copy(a).addScaledVector(d, 0.5);
   m.quaternion.setFromUnitVectors(axeY, d.clone().normalize());
   m.userData.longueur = d.length();
   m.renderOrder = 10;
   m.castShadow = m.receiveShadow = false;
-  traits.push(m);
+  liste.push(m);
   return m;
 }
 const mesures = {
@@ -299,8 +305,12 @@ function appliquerMesures(v = {}) {
   for (const t of traits) t.scale.set(r, t.userData.longueur, r);
   matCote.color.set(mesures.couleur);
   const e = new THREE.Vector3(mesures.ecartementX ?? 0, mesures.ecartementY ?? 0, mesures.ecartementZ ?? 0);
-  for (const sg of sousCotes) sg.position.copy(sg.userData.decal).multiply(e);
-  for (const c of Object.values(typeof cotes === 'object' ? cotes : {})) for (const l of c.labels) l.pos.copy(l.decal).multiply(e).add(l.base);
+  const propre = (f) => new THREE.Vector3(mesures[`${f}X`] ?? 0, mesures[`${f}Y`] ?? 0, mesures[`${f}Z`] ?? 0);
+  for (const sg of sousCotes) sg.position.copy(sg.userData.decal).multiply(e).add(propre(sg.userData.famille));
+  for (const c of Object.values(typeof cotes === 'object' ? cotes : {})) {
+    for (const l of c.labels) l.pos.copy(l.decal).multiply(e).add(propre(l.famille)).add(l.base);
+  }
+  try { appliquerNiveaux(); } catch { /* repères pas encore prêts */ }
   const st = calque.style;   // vignettes des cotes
   st.setProperty('--cote-fond', mesures.etiquetteFond);
   st.setProperty('--cote-texte', mesures.etiquetteTexte);
@@ -322,7 +332,10 @@ for (const [etat, liste] of Object.entries(config.cotes ?? {})) {
     // axe perpendiculaire à son trait (le sens dépend du côté où elle se trouve)
     const mil = a.clone().add(b).multiplyScalar(0.5);
     const axeTrait = ['x', 'y', 'z'].reduce((m, k) => (Math.abs(dir[k]) > Math.abs(dir[m]) ? k : m), 'x');
+    // famille : longueur (le long du rang, X), largeur (en travers, Z), hauteur (Y) ; forçable par "famille"
+    const famille = c.famille ?? { x: 'longueur', y: 'hauteur', z: 'largeur' }[axeTrait];
     const sg = new THREE.Group();
+    sg.userData.famille = famille;
     sg.userData.decal = new THREE.Vector3(
       ...['x', 'y', 'z'].map((k) => (k === axeTrait ? 0 : (Math.sign(mil[k] - CENTRE_COTES[k]) || 1))));
     sg.add(trait(a, b),
@@ -335,28 +348,60 @@ for (const [etat, liste] of Object.entries(config.cotes ?? {})) {
     el.textContent = c.texte;
     el.hidden = true;
     calque.append(el);
-    labels.push({ el, base: mil.clone(), pos: mil.clone(), decal: sg.userData.decal });
+    labels.push({ el, base: mil.clone(), pos: mil.clone(), decal: sg.userData.decal, famille });
   }
   g.visible = false;
   stage.scene.add(g);
   cotes[etat] = { groupe: g, labels };
 }
-// Cote de hauteur sur chaque repère de niveau : du sol à la hauteur, au début du rang
-Object.values(niveaux).forEach((n, idx) => {
-  const h = n.hauteur, x0 = E.xMin + 0.3 + idx * 0.22, t = 0.03;
-  const bas = new THREE.Vector3(x0, 0, 0), haut = new THREE.Vector3(x0, h, 0);
-  n.groupe.add(trait(bas, haut),
-    trait(bas.clone().setX(x0 - t), bas.clone().setX(x0 + t)),
-    trait(haut.clone().setX(x0 - t), haut.clone().setX(x0 + t)));
+// Cote de hauteur sur chaque repère de niveau : du sol à la hauteur, au début du rang.
+// Trait, couleur, épaisseur et positions propres à chaque repère (rendu.niveaux.<id>).
+for (const n of Object.values(niveaux)) {
+  const h = n.hauteur, t = 0.03;
+  n.matCote = new THREE.MeshBasicMaterial({ color: '#1d1d1b', depthTest: false, transparent: true, toneMapped: false });
+  n.traitsCote = [];
+  const bas = new THREE.Vector3(0, 0, 0), haut = new THREE.Vector3(0, h, 0);
+  n.groupeCote.add(trait(bas, haut, n.matCote, n.traitsCote),
+    trait(bas.clone().setX(-t), bas.clone().setX(t), n.matCote, n.traitsCote),
+    trait(haut.clone().setX(-t), haut.clone().setX(t), n.matCote, n.traitsCote));
   const el = document.createElement('div');
   el.className = 'cote';
   el.textContent = `${Math.round(h * 100)} cm`;
   el.hidden = true;
   calque.append(el);
-  n.cote = { el, pos: new THREE.Vector3(x0, h / 2, 0) };
-});
+  n.cote = { el, pos: new THREE.Vector3() };
+}
+function appliquerNiveaux() {
+  const reglages = rendu.etat.niveaux ?? {};
+  for (const [id, n] of Object.entries(niveaux)) {
+    const v = { ...DEFAUTS_NIVEAUX[id] };
+    for (const [k, x] of Object.entries(reglages[id] ?? {})) if (x !== null && x !== undefined && x !== '') v[k] = x;
+    const L = Math.max(+v.longueur || 0.01, 0.01), h = n.hauteur, xc = (E.xMin + E.xMax) / 2;
+    // repère (rectangle + trait + libellé) : centré sur le rang, puis décalé
+    n.repere.position.set(xc + v.ligneX, v.ligneY, v.ligneZ);
+    n.plan.scale.set(L, h, 1);
+    n.plan.position.set(0, h / 2, 0);
+    n.plan.material.color.set(v.couleurPlan);
+    n.plan.material.opacity = v.opacitePlan;
+    n.plan.visible = v.opacitePlan > 0.001;
+    const ep = Math.max(+v.epaisseurTrait || 0.001, 0.001);
+    n.ligne.scale.set(L, ep, ep);
+    n.ligne.position.set(0, h, 0);
+    n.ligne.material.color.set(v.couleurTrait);
+    n.label.style.setProperty('--trait', v.couleurTrait);
+    n.ancre.set(xc + v.ligneX - L / 2 + 0.05, h + v.ligneY, v.ligneZ);
+    // cote de hauteur : X compté depuis le début du rang ; couleur et épaisseur des mesures si vides
+    n.groupeCote.position.set(E.xMin + v.coteX, v.coteY, v.coteZ);
+    n.matCote.color.set(v.coteCouleur || mesures.couleur);
+    const r = Math.max(+(v.coteEpaisseur ?? mesures.epaisseur) || mesures.epaisseur, 0.0005) / 2;
+    for (const t of n.traitsCote) t.scale.set(r, t.userData.longueur, r);
+    n.cote.pos.copy(n.groupeCote.position).add(new THREE.Vector3(0, h / 2, 0));
+  }
+}
+rendu.surNiveaux = appliquerNiveaux;
 rendu.surMesures = appliquerMesures;
 appliquerMesures(rendu.etat.mesures);
+appliquerNiveaux();
 
 // Points d'intérêt (rendu.points) : fond, texte, bordure, police des repères 3D et de leurs étiquettes
 function appliquerPoints(v = {}) {
@@ -747,7 +792,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux };
+window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

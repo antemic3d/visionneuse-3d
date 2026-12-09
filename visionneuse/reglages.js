@@ -30,6 +30,10 @@ const CSS = `
 .reglages select,.reglages option{color:#000;background-color:#fff}
 .reglages select,.reglages input[type=text],.reglages input[type=number]{color:#000;font:inherit;padding:4px 6px;border:1px solid #cfd8cc;border-radius:6px;background:#fff;width:100%}
 .reglages input[type=color]{width:100%;height:28px;border:1px solid #cfd8cc;border-radius:6px;padding:0 2px;background:#fff}
+.reglages details.sous{margin:4px 0;padding:2px 0 2px 8px;border-left:2px solid color-mix(in srgb,var(--rg) 35%,#fff)}
+.reglages details.sous summary{cursor:pointer;font-weight:600;color:#000;padding:3px 0}
+.reglages details.sous summary span{font-weight:400;color:#444}
+.reglages .sous-titre{margin:8px 0 2px;font-size:12px;font-weight:600;color:#000}
 .reglages .xyz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .reglages .boutons{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .reglages button{font:inherit;color:var(--rg);background:#fff;border:1px solid var(--rg);border-radius:6px;padding:5px 9px;cursor:pointer;font-weight:500}
@@ -82,6 +86,10 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
 
   const el = document.createElement('aside');
   el.className = 'reglages';
+  // curseur + saisie manuelle ; data-k accepte des chemins profonds (niveaux.rognage.ligneX)
+  const curseur = (k, t, min, max, pas) => `<label>${t} <input type="range" data-k="${k}" min="${min}" max="${max}" step="${pas}"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>`;
+  const niveauxIds = Object.keys(window.visionneuse?.defautsNiveaux ?? {});
+  const libelleNiveau = (id) => config?.niveaux?.[id]?.libelle || id;
   el.innerHTML = `
     <h2>Réglages du rendu <button class="replier" title="Replier">–</button></h2>
     <p class="aide">Visible seulement avec #reglages. Les clients ne voient pas ce panneau.</p>
@@ -134,12 +142,37 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <label>Écartement Z <input type="range" data-k="mesures.ecartementZ" min="-0.1" max="0.3" step="0.005"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <label class="ligne">Couleur du trait <input type="color" data-k="mesures.couleur"></label>
       <label>Opacité de la vigne <input type="range" data-k="mesures.opaciteVigne" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
-      <p class="aide">Appliqués quand « Dimensions » est actif. Épaisseur et écartement en mètres (0.006 = 6 mm). L'écartement éloigne les cotes du produit sur chaque axe (X le long du rang, Y en hauteur, Z en travers).</p>
+      <p class="aide">Appliqués quand « Dimensions » est actif. Épaisseur et écartement en mètres (0.006 = 6 mm). L'écartement éloigne toutes les cotes du produit sur chaque axe (X le long du rang, Y en hauteur, Z en travers).</p>
+      ${[['longueur', 'Traits de longueur', 'le long du rang'], ['largeur', 'Traits de largeur', 'en travers du rang'], ['hauteur', 'Traits de hauteur', 'verticaux']].map(([f, t, d]) => `
+      <details class="sous"><summary>${t} <span>(${d})</span></summary>
+        ${['X', 'Y', 'Z'].map((a) => curseur(`mesures.${f}${a}`, `Position ${a}`, -1, 1, 0.005)).join('')}
+      </details>`).join('')}
+      <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement.</p>
       <label class="ligne">Vignette : fond <input type="color" data-k="mesures.etiquetteFond"></label>
       <label class="ligne">Vignette : texte <input type="color" data-k="mesures.etiquetteTexte"></label>
       <label class="ligne">Vignette : bordure <input type="color" data-k="mesures.etiquetteBordure"></label>
       <label class="ligne">Vignette : police <select data-k="mesures.etiquettePolice"><option>Geist</option><option>Helvetica</option><option>Arial</option><option>Georgia</option><option>Système</option><option>Mono</option></select></label>
     </fieldset>
+    ${niveauxIds.length ? `<fieldset><legend>Repères de hauteur</legend>
+      ${niveauxIds.map((id) => { const k = `niveaux.${id}`; return `
+      <details class="sous"><summary>${libelleNiveau(id)}</summary>
+        <p class="sous-titre">Trait et rectangle</p>
+        <label class="ligne">Couleur du trait <input type="color" data-k="${k}.couleurTrait"></label>
+        ${curseur(`${k}.epaisseurTrait`, 'Épaisseur du trait', 0.001, 0.05, 0.001)}
+        ${curseur(`${k}.longueur`, 'Longueur', 0.1, 10, 0.01)}
+        ${['X', 'Y', 'Z'].map((a) => curseur(`${k}.ligne${a}`, `Position ${a}`, -4, 4, 0.005)).join('')}
+        <label class="ligne">Couleur du rectangle <input type="color" data-k="${k}.couleurPlan"></label>
+        ${curseur(`${k}.opacitePlan`, 'Opacité du rectangle', 0, 1, 0.01)}
+        <p class="sous-titre">Cote de hauteur</p>
+        <label class="ligne">Couleur <input type="color" data-k="${k}.coteCouleur"></label>
+        ${curseur(`${k}.coteEpaisseur`, 'Épaisseur', 0.001, 0.03, 0.001)}
+        ${curseur(`${k}.coteX`, 'Position X', -1, 8, 0.005)}
+        ${curseur(`${k}.coteY`, 'Position Y', -1, 1, 0.005)}
+        ${curseur(`${k}.coteZ`, 'Position Z', -2, 2, 0.005)}
+        <div class="boutons"><button data-raz-niveau="${id}">Valeurs d'origine</button></div>
+      </details>`; }).join('')}
+      <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Couleur et épaisseur de la cote suivent les mesures tant qu'elles n'ont pas été modifiées.</p>
+    </fieldset>` : ''}
     <fieldset><legend>Lumières</legend>
       <label class="ligne">Lumière <select id="rg-liste"></select></label>
       <div class="boutons">
@@ -219,8 +252,17 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
 
   // ---- liaisons ----
-  const lire = (k) => k.split('.').reduce((o, p) => o?.[p], etat());
-  const partiel = (k, v) => { const [a, b] = k.split('.'); return b ? { [a]: { [b]: v } } : { [a]: v }; };
+  const chemin = (o, k) => k.split('.').reduce((x, p) => x?.[p], o);
+  const lire = (k) => {
+    let v = chemin(etat(), k);
+    if ((v === undefined || v === null) && k.startsWith('niveaux.')) {   // repère jamais modifié : valeurs de départ
+      v = chemin({ niveaux: window.visionneuse?.defautsNiveaux ?? {} }, k);
+      if (v === null && k.endsWith('.coteCouleur')) v = etat().mesures?.couleur;
+      if (v === null && k.endsWith('.coteEpaisseur')) v = etat().mesures?.epaisseur;
+    }
+    return v;
+  };
+  const partiel = (k, v) => k.split('.').reduceRight((acc, p) => ({ [p]: acc }), v);
   const decimales = (r) => ((String(r?.step ?? '1').split('.')[1] || '').length);
   const afficher = (range, v) => {
     const s = range?.parentElement.querySelector('input.saisie');
@@ -409,6 +451,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     const b = e.target.closest('button');
     if (!b) return;
     if (b.classList.contains('replier')) { el.classList.toggle('ferme'); b.textContent = el.classList.contains('ferme') ? '+' : '–'; return; }
+    if (b.dataset.razNiveau) {   // repère : retour aux valeurs de la config
+      if (rendu.etat.niveaux) delete rendu.etat.niveaux[b.dataset.razNiveau];
+      await rendu.appliquer({});
+      sauver(); remplir();
+      return;
+    }
     if (b.dataset.ajout) {
       const t = b.dataset.ajout;
       const id = `${t}-${Date.now().toString(36)}`;

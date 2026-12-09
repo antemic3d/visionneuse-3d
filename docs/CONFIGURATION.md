@@ -133,7 +133,17 @@ une passe plein écran.
 `mesures` règle le mode Dimensions :
 - `epaisseur` des traits (en m, 0.006 = 6 mm) et leur `couleur` ;
 - `ecartementX`, `ecartementY`, `ecartementZ` (en m) : éloignent chaque cote du produit sur chaque axe perpendiculaire à son trait (négatif : la rapprochent) ;
+- `longueurX/Y/Z`, `largeurX/Y/Z`, `hauteurX/Y/Z` (en m) : décalage propre à chaque famille de traits, ajouté à l'écartement. La famille se déduit de l'axe du trait (X = longueur, Z = largeur, Y = hauteur) ; une cote peut la forcer avec `"famille"` dans `cotes` ;
 - `opaciteVigne`, l'opacité de la végétation tant que les cotes sont affichées ;
 - l'aspect des vignettes de cote : `etiquetteFond`, `etiquetteTexte`, `etiquetteBordure` et `etiquettePolice` (Geist, Helvetica, Arial, Georgia, Système, Mono).
+
+`niveaux.<id>` règle chaque repère de hauteur (ids de `config.niveaux`, ex. `rognage`, `palissage`).
+Une clé absente reprend la valeur de la config :
+- trait et rectangle : `couleurTrait`, `epaisseurTrait` (m), `longueur` (m), `ligneX/Y/Z` (décalage depuis le centre du rang, m), `couleurPlan`, `opacitePlan` ;
+- cote de hauteur : `coteCouleur` et `coteEpaisseur` (`null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
+
+```json
+"niveaux": { "rognage": { "couleurTrait": "#7fa95a", "epaisseurTrait": 0.02, "ligneZ": 0.1, "coteX": 0.4, "coteZ": -0.3 } }
+```
 
 Types de lumière : `soleil`, `ponctuelle`, `spot` (avec `angle` en degrés).

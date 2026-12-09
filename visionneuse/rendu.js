@@ -34,7 +34,11 @@ export const RENDU_DEFAUT = {
   mesures: {
     epaisseur: 0.006, ecartementX: 0, ecartementY: 0, ecartementZ: 0, opaciteVigne: 0.12, couleur: '#1d1d1b',
     etiquetteFond: '#1d1d1b', etiquetteTexte: '#ffffff', etiquetteBordure: '#1d1d1b', etiquettePolice: 'Geist',
+    // décalage propre à chaque famille de cotes, en m (longueur = le long du rang, largeur = en travers)
+    longueurX: 0, longueurY: 0, longueurZ: 0, largeurX: 0, largeurY: 0, largeurZ: 0, hauteurX: 0, hauteurY: 0, hauteurZ: 0,
   },
+  // repères de hauteur : réglages par niveau (niveaux.<id>.*), valeurs par défaut tirées de la config
+  niveaux: {},
   hdri: { nom: 'studio', intensite: 1, rotation: 0, fond: 'ciel', flou: 0.6 },
   lumieres: [
     { id: 'soleil', nom: 'Soleil', type: 'soleil', couleur: '#ffffff', intensite: 1.6, position: [-3, 6, 4], ombre: true },
@@ -43,11 +47,11 @@ export const RENDU_DEFAUT = {
 
 const CIBLE = new THREE.Vector3(0, 0.6, 0);
 
+// fusion récursive : { niveaux: { rognage: { ligneX } } } ne remplace que la clé visée
+const estObjet = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function fusion(base, sur) {
-  const r = structuredClone(base);
-  for (const [k, v] of Object.entries(sur ?? {})) {
-    r[k] = v && typeof v === 'object' && !Array.isArray(v) && r[k] && typeof r[k] === 'object' ? { ...r[k], ...v } : structuredClone(v);
-  }
+  const r = structuredClone(base ?? {});
+  for (const [k, v] of Object.entries(sur ?? {})) r[k] = estObjet(v) && estObjet(r[k]) ? fusion(r[k], v) : structuredClone(v);
   return r;
 }
 
@@ -145,6 +149,7 @@ export class Rendu {
       if (L.isPointLight || L.isSpotLight) L.distance = 0;
     }
     this.surMesures?.(r.mesures ?? {});
+    this.surNiveaux?.(r.niveaux ?? {});
     this.surPoints?.(r.points ?? {});
     this.stage.contactDirty = true;
     return r;

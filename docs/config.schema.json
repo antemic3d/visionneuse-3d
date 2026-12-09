@@ -480,6 +480,42 @@
             "ecartementZ": {
               "type": "number",
               "description": "Éloignement des cotes sur l'axe Z (en travers), en m"
+            },
+            "longueurX": {
+              "type": "number",
+              "description": "Décalage des traits de longueur sur l'axe X (m)"
+            },
+            "longueurY": {
+              "type": "number",
+              "description": "Décalage des traits de longueur sur l'axe Y (m)"
+            },
+            "longueurZ": {
+              "type": "number",
+              "description": "Décalage des traits de longueur sur l'axe Z (m)"
+            },
+            "largeurX": {
+              "type": "number",
+              "description": "Décalage des traits de largeur sur l'axe X (m)"
+            },
+            "largeurY": {
+              "type": "number",
+              "description": "Décalage des traits de largeur sur l'axe Y (m)"
+            },
+            "largeurZ": {
+              "type": "number",
+              "description": "Décalage des traits de largeur sur l'axe Z (m)"
+            },
+            "hauteurX": {
+              "type": "number",
+              "description": "Décalage des traits de hauteur sur l'axe X (m)"
+            },
+            "hauteurY": {
+              "type": "number",
+              "description": "Décalage des traits de hauteur sur l'axe Y (m)"
+            },
+            "hauteurZ": {
+              "type": "number",
+              "description": "Décalage des traits de hauteur sur l'axe Z (m)"
             }
           }
         },
@@ -520,6 +556,67 @@
                 "Système",
                 "Mono"
               ]
+            }
+          }
+        },
+        "niveaux": {
+          "type": "object",
+          "description": "Réglages des repères de hauteur, par id de niveau (rognage, palissage…). Clé absente = valeur de la config.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "couleurTrait": {
+                "type": "string"
+              },
+              "epaisseurTrait": {
+                "type": "number",
+                "minimum": 0,
+                "description": "m"
+              },
+              "longueur": {
+                "type": "number",
+                "minimum": 0,
+                "description": "m"
+              },
+              "ligneX": {
+                "type": "number"
+              },
+              "ligneY": {
+                "type": "number"
+              },
+              "ligneZ": {
+                "type": "number"
+              },
+              "couleurPlan": {
+                "type": "string"
+              },
+              "opacitePlan": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "coteCouleur": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "coteEpaisseur": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "coteX": {
+                "type": "number",
+                "description": "Depuis le début du rang (m)"
+              },
+              "coteY": {
+                "type": "number"
+              },
+              "coteZ": {
+                "type": "number"
+              }
             }
           }
         }
@@ -619,6 +716,14 @@
           },
           "a": {
             "$ref": "#/$defs/vec3"
+          },
+          "famille": {
+            "enum": [
+              "longueur",
+              "largeur",
+              "hauteur"
+            ],
+            "description": "Famille de réglage ; déduite de l'axe du trait si absente"
           }
         }
       }
