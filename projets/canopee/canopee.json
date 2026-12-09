@@ -128,7 +128,7 @@
       "ancre": {
         "point": [
           -1.4,
-          1.3,
+          1.314,
           0.35
         ]
       },
@@ -421,31 +421,39 @@
       "fond": "#ffffff",
       "texte": "#000000",
       "bordure": null,
-      "police": "Geist"
+      "police": "Geist",
+      "taille": 13
     },
     "mesures": {
       "epaisseur": 0.006,
       "ecartementX": 0,
-      "ecartementY": 0,
+      "ecartementY": -0.025,
       "ecartementZ": 0,
       "opaciteVigne": 0.04,
-      "couleur": "#1d1d1b",
-      "etiquetteFond": "#0000007f",
+      "couleur": "#ef4d4d",
+      "etiquetteFond": "#ef4d4d",
       "etiquetteTexte": "#ffffff",
-      "etiquetteBordure": "#1d1d1b7f",
+      "etiquetteBordure": "#ef4d4d",
       "etiquettePolice": "Geist",
       "longueurX": 0,
       "longueurY": 0,
-      "longueurZ": -0.345,
-      "largeurX": 0.06,
+      "longueurZ": -1,
+      "largeurX": -0.42,
       "largeurY": 0,
       "largeurZ": 0,
-      "hauteurX": -0.51,
+      "hauteurX": 0.02,
       "hauteurY": 0,
       "hauteurZ": 0.06,
-      "longueurEtiquetteY": 0.195,
-      "largeurEtiquetteY": 0.185,
-      "hauteurEtiquetteY": 0.79
+      "longueurEtiquetteX": 0,
+      "longueurEtiquetteY": 0.13,
+      "longueurEtiquetteZ": 0,
+      "largeurEtiquetteX": -0.125,
+      "largeurEtiquetteY": 0.13,
+      "largeurEtiquetteZ": 0,
+      "hauteurEtiquetteX": 0.26,
+      "hauteurEtiquetteY": 0,
+      "hauteurEtiquetteZ": 0,
+      "etiquetteTaille": 12.5
     },
     "niveaux": {},
     "hdri": {
@@ -624,5 +632,20 @@
       }
     }
   ],
-  "varianteActive": "amb-coucher"
+  "varianteActive": "amb-coucher",
+  "vueMesures": {
+    "vue": {
+      "position": [
+        -2.213,
+        1.626,
+        4.434
+      ],
+      "cible": [
+        -0.019,
+        0.91,
+        0.114
+      ]
+    },
+    "bloquee": false
+  }
 }
