@@ -496,7 +496,8 @@
     "modele": "canopee.glb",
     "theme": "theme.css",
     "logo": "logo.png",
-    "reglagesAutorises": false
+    "reglagesAutorises": false,
+    "apercu": "apercu.jpg"
   },
   "variantes": [
     {
@@ -659,5 +660,6 @@
       ]
     },
     "bloquee": false
-  }
+  },
+  "apercu": "../canopee/apercu.jpg"
 }

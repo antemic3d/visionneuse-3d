@@ -271,9 +271,11 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <button id="rg-invitation">Copier le lien d'invitation</button>
       </div>
       <div class="boutons"><button class="principal" id="rg-lien-client">Copier le lien client</button></div>
+      <div class="boutons"><button id="rg-apercu">Utiliser cette vue comme image de chargement</button></div>
       <p class="aide">Met à jour le lien client (rendu et ambiances) en 1 à 2 minutes. Le jeton reste dans ce navigateur.
         Le lien d'invitation contient le jeton : à envoyer en privé à votre associé ; en l'ouvrant, son éditeur l'enregistre.
-        Le lien client ouvre la démo en lecture seule, sans éditeur : c'est celui à envoyer au client.</p>
+        Le lien client ouvre la démo en lecture seule, sans éditeur : c'est celui à envoyer au client.
+        L'image de chargement est une capture de la vue actuelle, affichée floutée pendant le chargement (éditeur et client).</p>
     </fieldset>
     <fieldset><legend>Enregistrer et publier</legend>
       <div class="boutons">
@@ -528,6 +530,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (ex.modele) complet.modele = ex.modele;
       if (ex.theme) complet.theme = ex.theme;
       if (ex.logo) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
+      if (ex.apercu && complet.apercu) complet.apercu = ex.apercu;
       if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;
       delete complet.export; delete complet.publication;
     }
@@ -608,14 +611,40 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     const rel = [...Array(ici.length - n).fill('..'), ...cible.slice(n)].join('/');
     return `${location.origin}${location.pathname}?projet=${rel}`;
   }
-  async function ecrireGithub(jeton, chemin, contenu, message) {
+  // capture de la vue 3D (sans interface) en JPEG, largeur max l
+  function capturerVue(l) {
+    rendu.rendre(stage.scene, camera);   // le tampon WebGL n'est lisible que juste après le rendu
+    const src = canvas, k = Math.min(1, l / src.width);
+    const c = document.createElement('canvas');
+    c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+    const ctx = c.getContext('2d');
+    // le canevas 3D est transparent : on peint d'abord le fond de scène (couleur ou dégradé du thème)
+    const st = getComputedStyle(document.querySelector('.scene') ?? document.body);
+    const arrets = [...(st.backgroundImage || '').matchAll(/(rgba?\([^)]+\)|#[0-9a-f]{3,8})\s*([\d.]+%)?/gi)];
+    if (arrets.length > 1) {
+      const g = ctx.createRadialGradient(c.width / 2, 0, 0, c.width / 2, 0, Math.hypot(c.width, c.height) * 0.9);
+      arrets.forEach((m, i) => g.addColorStop(m[2] ? parseFloat(m[2]) / 100 : i / (arrets.length - 1), m[1]));
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = arrets[0]?.[1] || st.backgroundColor || '#eef3f4';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+  // chemin relatif de "vers" vu depuis le dossier du fichier "depuis" (chemins du dépôt)
+  function relatifDepuis(depuis, vers) {
+    const a = depuis.split('/').slice(0, -1), bb = vers.split('/');
+    let n = 0;
+    while (n < a.length && n < bb.length - 1 && a[n] === bb[n]) n++;
+    return [...Array(a.length - n).fill('..'), ...bb.slice(n)].join('/');
+  }
+  async function ecrireGithub(jeton, chemin, contenu, message, enBase64 = false) {
     const api = `https://api.github.com/repos/${pub.depot}/contents/${chemin.split('/').map(encodeURIComponent).join('/')}`;
     const tetes = { Authorization: `Bearer ${jeton}`, Accept: 'application/vnd.github+json' };
     const lu = await fetch(`${api}?ref=${encodeURIComponent(pub.branche || 'main')}`, { headers: tetes, cache: 'no-store', signal: AbortSignal.timeout(20000) });
     if (lu.status === 401) throw new Error('jeton refusé (vérifiez-le ou créez-en un nouveau)');
     if (lu.status === 403 || lu.status === 404) throw new Error(`accès refusé au dépôt ${pub.depot} (droit « Contents : read and write » requis)`);
     const sha = lu.ok ? (await lu.json()).sha : undefined;
-    const res = await fetch(api, { method: 'PUT', headers: tetes, body: JSON.stringify({ message, content: b64(contenu), sha, branch: pub.branche || 'main' }), signal: AbortSignal.timeout(30000) });
+    const res = await fetch(api, { method: 'PUT', headers: tetes, body: JSON.stringify({ message, content: enBase64 ? contenu : b64(contenu), sha, branch: pub.branche || 'main' }), signal: AbortSignal.timeout(30000) });
     if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({}))).message || ''}`.trim());
   }
 
@@ -714,6 +743,28 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         $('#rg-statut').textContent = 'Enregistré : la démo client sera à jour dans 1 à 2 minutes.';
       } catch (err) {
         $('#rg-statut').textContent = `Échec de la publication : ${err.name === 'TimeoutError' ? 'GitHub ne répond pas' : err.message}.`;
+      } finally { b.disabled = false; }
+    } else if (b.id === 'rg-apercu') {   // capture de la vue → image de chargement floutée
+      const jeton = $('#rg-jeton').value.trim();
+      if (!jeton) { $('#rg-jeton').focus(); $('#rg-statut').textContent = 'Collez d\u2019abord votre jeton GitHub.'; return; }
+      b.disabled = true;
+      try {
+        const jpeg = capturerVue(1280);
+        const dossier = pub.client.split('/').slice(0, -1).join('/');
+        const nom = config.export?.apercu || 'apercu.jpg';
+        $('#rg-statut').textContent = 'Envoi de l\u2019image de chargement…';
+        await ecrireGithub(jeton, `${dossier}/${nom}`, jpeg.split(',')[1], 'Démo client : image de chargement', true);
+        // chemin de l'image vu depuis le JSON en cours (édition) ; version pour contourner le cache
+        if (!config.apercu) config.apercu = config.export ? `${relatifDepuis(pub.edition || pub.client, `${dossier}/${nom}`)}` : nom;
+        config.export = config.export ? { ...config.export, apercu: nom } : config.export;
+        config.apercuVersion = Date.now();
+        sauver();
+        $('#chargement-fond').style.backgroundImage = `url("${jpeg}")`;
+        b.disabled = false;
+        $('#rg-publier-gh').click();   // republie les JSON pour qu'ils pointent vers la nouvelle image
+        return;
+      } catch (err) {
+        $('#rg-statut').textContent = `Échec de l\u2019envoi de l\u2019image : ${err.name === 'TimeoutError' ? 'GitHub ne répond pas' : err.message}.`;
       } finally { b.disabled = false; }
     } else if (b.id === 'rg-telecharger') {
       const complet = construireConfig(true);

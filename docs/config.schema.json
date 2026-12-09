@@ -795,6 +795,9 @@
         },
         "reglagesAutorises": {
           "type": "boolean"
+        },
+        "apercu": {
+          "type": "string"
         }
       }
     },
@@ -917,6 +920,14 @@
           }
         }
       }
+    },
+    "apercu": {
+      "type": "string",
+      "description": "Image affichée floutée pendant le chargement (chemin relatif au JSON)"
+    },
+    "apercuVersion": {
+      "type": "number",
+      "description": "Numéro de version de l'image (contourne le cache)"
     }
   },
   "$defs": {

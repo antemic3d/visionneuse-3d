@@ -159,6 +159,13 @@ body.integre .marque { display: none; }
 .chargement.erreur p { color: var(--encre); }
 .chargement img:not([src]) { display: none; }
 .chargement.fini { opacity: 0; pointer-events: none; }
+/* aperçu flouté derrière le chargement ; le voile garde logo et texte lisibles */
+.chargement { overflow: hidden; }
+.chargement-fond { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(22px) saturate(1.05); transform: scale(1.04); z-index: -1; opacity: 0; transition: opacity .5s; }
+.chargement.avec-apercu .chargement-fond { opacity: 1; }
+.chargement.avec-apercu { background: #f3f6f3; isolation: isolate; }
+.chargement.avec-apercu::before { content: ""; position: absolute; inset: 0; background: rgba(243, 246, 243, .45); z-index: -1; }
+.chargement > :not(.chargement-fond) { position: relative; }
 
 /* Points d'intérêt : personnalisables (rendu.points : fond, texte, bordure, police) */
 .pastille { background: var(--pt-fond, #fff); color: var(--pt-texte, var(--encre)); font-family: var(--pt-police, var(--police));
@@ -188,3 +195,6 @@ body.integre .marque { display: none; }
 /* caméra bloquée sur une vue : plus de geste possible, on le montre */
 body.camera-bloquee canvas { cursor: default; }
 body.camera-bloquee #aide-geste { display: none; }
+
+/* vignette en cm des repères : bord gauche arrondi à la couleur des traits de hauteur */
+.cote.cote-repere { box-shadow: inset 4px 0 0 var(--trait, transparent); padding-left: 12px; }

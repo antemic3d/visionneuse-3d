@@ -75,6 +75,10 @@ dans l'autre selon la bascule.
 - `vueBloquee` : `true` fige la caméra sur la vue du point (ni rotation, ni déplacement, ni zoom) ;
   elle redevient libre à la fermeture du point, au choix d'une autre vue ou à la réinitialisation.
 
+`apercu` : image (JPEG) affichée floutée derrière l'écran de chargement, chemin relatif au JSON. Dans
+l'éditeur, « Utiliser cette vue comme image de chargement » (section Démo client) capture la vue actuelle,
+l'envoie sur GitHub et republie les JSON.
+
 `vueMesures` règle le mode Mesure : `{ "vue": "face", "bloquee": true }`. `vue` est un nom de `vues`, une vue
 `{ position, cible }` ou `null` (la caméra reste où elle est) ; `bloquee` vaut `true` par défaut, donc la
 caméra est figée dès qu'on clique sur Mesure. Une vue de `vues` peut aussi porter `"bloquee": true`.

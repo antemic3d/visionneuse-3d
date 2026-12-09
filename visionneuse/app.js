@@ -54,6 +54,12 @@ if (config.theme) {
   lien.href = relatif(config.theme);
   document.head.append(lien);
 }
+// écran de chargement : aperçu flouté de la visionneuse (config.apercu, relatif au JSON)
+if (config.apercu) {
+  const url = relatif(config.apercu) + (config.apercuVersion ? `?v=${config.apercuVersion}` : '');
+  $('#chargement-fond').style.backgroundImage = `url("${url}")`;
+  $('#chargement').classList.add('avec-apercu');
+}
 {
   const m = config.marque ?? {};
   document.title = m.titrePage || [m.nom, 'Visionneuse 3D'].filter(Boolean).join(' — ');
@@ -407,7 +413,7 @@ for (const n of Object.values(niveaux)) {
     trait(bas.clone().setX(-t), bas.clone().setX(t), n.matCote, n.traitsCote),
     trait(haut.clone().setX(-t), haut.clone().setX(t), n.matCote, n.traitsCote));
   const el = document.createElement('div');
-  el.className = 'cote';
+  el.className = 'cote cote-repere';
   el.textContent = `${Math.round(h * 100)} cm`;
   el.hidden = true;
   calque.append(el);
@@ -431,7 +437,9 @@ function appliquerNiveaux() {
     n.ligne.position.set(0, h, 0);
     teinter(n.ligne.material, v.couleurTrait);
     n.ligne.visible = n.ligne.material.opacity > 0.001;
-    n.label.style.setProperty('--trait', v.couleurTrait);
+    // bord gauche arrondi du libellé et de la vignette en cm : couleur des traits de la cote de hauteur
+    n.label.style.setProperty('--trait', couleurAlpha(v.coteCouleur || mesures.couleur).hex);
+    n.cote.el.style.setProperty('--trait', couleurAlpha(v.coteCouleur || mesures.couleur).hex);
     n.ancre.set(xc + v.ligneX - L / 2 + 0.05 + (+v.libelleX || 0), h + v.ligneY + (+v.libelleY || 0), v.ligneZ + (+v.libelleZ || 0));
     n.label.style.fontSize = `${+v.libelleTaille || 13}px`;
     {   // libellé « Hauteur … » : couleurs et police propres au repère
