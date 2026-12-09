@@ -36,6 +36,7 @@ const CSS = `
 .reglages .couleur input.hexa:focus{border-color:var(--rg);outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--rg) 25%,transparent)}
 .reglages .couleur .opacite{grid-column:1/-1;display:grid;grid-template-columns:44px 1fr 56px;gap:5px;align-items:center}
 .reglages .couleur .opacite small{font-size:11px;color:#000}
+.reglages .vue-mesure{margin:2px 0 6px;padding-left:8px;border-left:2px solid color-mix(in srgb,var(--rg) 35%,#fff)}
 .reglages .segment-toile{display:flex;align-items:center;gap:4px;margin:2px 0 4px}
 .reglages .segment-toile span{font-size:12px;color:#000;margin-right:6px}
 .reglages .segment-toile button{flex:1}
@@ -197,10 +198,14 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <p class="sous-titre">Vignettes de texte</p>
         ${['X', 'Y', 'Z'].map((a) => curseur(`mesures.${f}Etiquette${a}`, `Position ${a}`, -1, 1, 0.005)).join('')}
       </details>`).join('')}
-      <p class="sous-titre">Vue des mesures</p>
-      <label class="ligne">Vue <select id="rg-vm-vue"></select></label>
-      <label class="ligne">Bloquer <span><input type="checkbox" id="rg-vm-bloquee"> caméra figée en mode Mesure</span></label>
-      <div class="boutons"><button id="rg-vm-pivot" class="principal">Définir la vue : cliquer le pivot</button><button id="rg-vm-apercu">Aperçu</button></div>
+      <p class="sous-titre">Vues des mesures</p>
+      ${[['ferme', 'Toile repliée'], ['ouvert', 'Toile déployée']].map(([t, nom]) => `
+      <div class="vue-mesure">
+        <label class="ligne">${nom} <select class="rg-vm-vue" data-vm="${t}"></select></label>
+        <div class="boutons"><button class="principal rg-vm-pivot" data-vm="${t}">Définir : cliquer le pivot</button><button class="rg-vm-apercu" data-vm="${t}">Aperçu</button></div>
+      </div>`).join('')}
+      <label class="ligne">Figer <span><input type="checkbox" id="rg-vm-bloquee"> caméra immobile en mode Mesure</span></label>
+      <p class="aide">Quand on déploie ou replie la toile en mode Mesure, la caméra se déplace d'une vue à l'autre.</p>
       <div class="statut" id="rg-vm-statut"></div>
       <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement. Les positions des vignettes déplacent le texte seul, sans bouger le trait.</p>
       <label class="ligne">Vignette : fond <input type="color" data-k="mesures.etiquetteFond"></label>
@@ -895,21 +900,31 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     + Object.entries(config.vues ?? {}).map(([k, v]) => `<option value="${k}">Vue « ${v.libelle ?? k} »</option>`).join('')
     + '<option value="__perso">Vue propre (pivot cliqué)</option>';
   let toileEdit = 'ferme';
+  // vue des mesures : une par état de toile (vueMesures.vue = repliée, vueMesures.deploye.vue = déployée)
   function remplirVueMesures() {
     const base = config.vueMesures ?? {};
-    const vm = toileEdit === 'ouvert' ? { ...base, ...(base.deploye ?? {}) } : base, sel = $('#rg-vm-vue');
-    sel.innerHTML = optionsVues('Aucune (la caméra reste où elle est)');
-    sel.value = vm.vue && typeof vm.vue === 'object' ? '__perso' : (vm.vue ?? '');
-    $('#rg-vm-bloquee').checked = vm.bloquee !== false;
+    for (const sel of el.querySelectorAll('.rg-vm-vue')) {
+      const ouvert = sel.dataset.vm === 'ouvert';
+      sel.innerHTML = optionsVues(ouvert ? 'Même vue que la toile repliée' : 'Aucune (la caméra reste où elle est)');
+      const v = ouvert ? base.deploye?.vue : base.vue;
+      sel.value = v && typeof v === 'object' ? '__perso' : (v ?? '');
+    }
+    $('#rg-vm-bloquee').checked = base.bloquee !== false;
   }
-  function majVueMesures(modif) {
+  function majVueMesures(modif, toile = 'ferme') {
     config.vueMesures = { vue: null, bloquee: true, ...(config.vueMesures ?? {}) };
-    if (toileEdit === 'ouvert') config.vueMesures.deploye = { ...(config.vueMesures.deploye ?? {}), ...modif };
+    if (toile === 'ouvert') config.vueMesures.deploye = { ...(config.vueMesures.deploye ?? {}), ...modif };
     else Object.assign(config.vueMesures, modif);
     sauver();
     remplirVueMesures();
     if (V?.etat?.cotes) V.entrerMesures?.();
   }
+  // met la toile dans l'état voulu et le mode Mesure en marche (pour cadrer ou prévisualiser)
+  function preparerMesure(toile) {
+    if (V?.toileDeployee?.() !== (toile === 'ouvert')) V?.deployer?.(toile === 'ouvert');
+    if (!V?.etat?.cotes) document.querySelector('#cotes')?.click();
+  }
+  let toilePivot = 'ferme';
   function sauverPts(reconstruire = true) {
     if (reconstruire) V?.construirePoints?.();
     remplirPoints();
@@ -922,8 +937,9 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   function modeCanvas(m) {
     modeClic = m;
     if (m === 'pivot' || m === 'pivotMesures') V?.bloquerCamera?.(false);   // cadrage libre avant le clic
-    $('#rg-vm-pivot').classList.toggle('actif', m === 'pivotMesures');
-    $('#rg-vm-statut').textContent = m === 'pivotMesures' ? 'Cadre la vue, puis clique sur le modèle : ce point deviendra le pivot (Échap pour annuler).' : '';
+    for (const b of el.querySelectorAll('.rg-vm-pivot')) b.classList.toggle('actif', m === 'pivotMesures' && b.dataset.vm === toilePivot);
+    $('#rg-vm-statut').textContent = m === 'pivotMesures'
+      ? `Toile ${toilePivot === 'ouvert' ? 'déployée' : 'repliée'} : cadre la vue, puis clique sur le modèle, ce point deviendra le pivot (Échap pour annuler).` : '';
     canvas.style.cursor = m ? 'crosshair' : '';
     $('#rg-pt-placer').classList.toggle('actif', m === 'placer');
     $('#rg-pt-pivot').classList.toggle('actif', m === 'pivot');
@@ -943,8 +959,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     if (!hit) { statutPt('Aucune pièce sous le clic : vise le modèle.'); return; }
     if (modeClic === 'pivotMesures') {
       modeCanvas(null);
-      majVueMesures({ vue: { position: arrondi(camera.position), cible: arrondi(hit.point) } });
-      $('#rg-vm-statut').textContent = 'Vue des mesures enregistrée.';
+      majVueMesures({ vue: { position: arrondi(camera.position), cible: arrondi(hit.point) } }, toilePivot);
+      $('#rg-vm-statut').textContent = `Vue de la toile ${toilePivot === 'ouvert' ? 'déployée' : 'repliée'} enregistrée.`;
       return;
     }
     const p = pointCourant();
@@ -1031,15 +1047,30 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   });
   basculerToile(V?.toileDeployee?.() ? 'ouvert' : 'ferme', false);
 
-  $('#rg-vm-vue').addEventListener('change', (e) => {
-    if (e.target.value === '__perso') { if (!(config.vueMesures?.vue && typeof config.vueMesures.vue === 'object')) modeCanvas('pivotMesures'); return; }
-    majVueMesures({ vue: e.target.value || null });
+  for (const sel of el.querySelectorAll('.rg-vm-vue')) {
+    sel.addEventListener('change', () => {
+      const t = sel.dataset.vm;
+      if (sel.value === '__perso') { toilePivot = t; preparerMesure(t); modeCanvas('pivotMesures'); return; }
+      majVueMesures({ vue: sel.value || null }, t);
+      preparerMesure(t);
+    });
+  }
+  $('#rg-vm-bloquee').addEventListener('change', (e) => {
+    majVueMesures({ bloquee: e.target.checked });
+    if (config.vueMesures.deploye) delete config.vueMesures.deploye.bloquee;   // un seul réglage pour les deux vues
+    sauver();
   });
-  $('#rg-vm-bloquee').addEventListener('change', (e) => majVueMesures({ bloquee: e.target.checked }));
-  $('#rg-vm-pivot').addEventListener('click', () => modeCanvas(modeClic === 'pivotMesures' ? null : 'pivotMesures'));
-  $('#rg-vm-apercu').addEventListener('click', () => {
-    if (!V?.etat?.cotes) document.querySelector('#cotes')?.click(); else V.entrerMesures?.();
-  });
+  for (const b of el.querySelectorAll('.rg-vm-pivot')) {
+    b.addEventListener('click', () => {
+      if (modeClic === 'pivotMesures' && toilePivot === b.dataset.vm) { modeCanvas(null); return; }
+      toilePivot = b.dataset.vm;
+      preparerMesure(toilePivot);
+      modeCanvas('pivotMesures');
+    });
+  }
+  for (const b of el.querySelectorAll('.rg-vm-apercu')) {
+    b.addEventListener('click', () => { preparerMesure(b.dataset.vm); V?.entrerMesures?.(); });
+  }
   $('#rg-pt-placer').addEventListener('click', () => modeCanvas(modeClic === 'placer' ? null : 'placer'));
   $('#rg-pt-apercu').addEventListener('click', () => { const p = pointCourant(); if (p) V?.activerPoint?.(p.id); });
   $('#rg-pt-ajout').addEventListener('click', () => {

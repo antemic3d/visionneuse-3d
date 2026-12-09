@@ -169,7 +169,8 @@ une passe plein écran.
 `mesuresDeploye` règle les mesures de la toile déployée : mêmes clés que `mesures`, en ne gardant que les
 valeurs qui changent (ex. `{ "couleur": "#c0392b", "hauteurY": 0.3 }`) ; les autres reprennent `mesures`.
 Dans l'éditeur, le sélecteur « Toile : Repliée / Déployée » de la section Mesures bascule les champs et la
-toile. `vueMesures.deploye` (`{ vue, bloquee }`) donne une vue propre à la toile déployée.
+toile. `vueMesures.deploye` (`{ vue }`) donne une vue propre à la toile déployée : en mode Mesure, déployer
+ou replier la toile déplace la caméra d'une vue à l'autre (« Vues des mesures » dans l'éditeur, une ligne par état).
 
 `niveaux.<id>` règle chaque repère de hauteur (ids de `config.niveaux`, ex. `rognage`, `palissage`).
 Une clé absente reprend la valeur de la config :
