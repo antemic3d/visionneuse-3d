@@ -918,6 +918,11 @@
               "type": "boolean"
             }
           }
+        },
+        "duree": {
+          "type": "number",
+          "minimum": 0.1,
+          "description": "Durée des mouvements de caméra du mode Mesure (s)"
         }
       }
     },

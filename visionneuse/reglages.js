@@ -205,7 +205,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <div class="boutons"><button class="principal rg-vm-pivot" data-vm="${t}">Définir : cliquer le pivot</button><button class="rg-vm-apercu" data-vm="${t}">Aperçu</button></div>
       </div>`).join('')}
       <label class="ligne">Figer <span><input type="checkbox" id="rg-vm-bloquee"> caméra immobile en mode Mesure</span></label>
-      <p class="aide">Quand on déploie ou replie la toile en mode Mesure, la caméra se déplace d'une vue à l'autre.</p>
+      <label>Durée du mouvement (s) <input type="range" id="rg-vm-duree" min="0.5" max="5" step="0.1"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
+      <p class="aide">Quand on déploie ou replie la toile en mode Mesure, la caméra glisse d'une vue à l'autre ; en quittant Mesure, elle revient sur la vue d'avant. La durée règle ces deux mouvements.</p>
       <div class="statut" id="rg-vm-statut"></div>
       <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement. Les positions des vignettes déplacent le texte seul, sans bouger le trait.</p>
       <label class="ligne">Vignette : fond <input type="color" data-k="mesures.etiquetteFond"></label>
@@ -910,6 +911,9 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       sel.value = v && typeof v === 'object' ? '__perso' : (v ?? '');
     }
     $('#rg-vm-bloquee').checked = base.bloquee !== false;
+    const d = $('#rg-vm-duree');
+    d.value = base.duree ?? 2;
+    if (document.activeElement !== d.nextElementSibling) d.nextElementSibling.value = (+d.value).toFixed(1);
   }
   function majVueMesures(modif, toile = 'ferme') {
     config.vueMesures = { vue: null, bloquee: true, ...(config.vueMesures ?? {}) };
@@ -1058,6 +1062,11 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   $('#rg-vm-bloquee').addEventListener('change', (e) => {
     majVueMesures({ bloquee: e.target.checked });
     if (config.vueMesures.deploye) delete config.vueMesures.deploye.bloquee;   // un seul réglage pour les deux vues
+    sauver();
+  });
+  $('#rg-vm-duree').addEventListener('input', (e) => {
+    config.vueMesures = { vue: null, bloquee: true, ...(config.vueMesures ?? {}), duree: +e.target.value };
+    e.target.nextElementSibling.value = (+e.target.value).toFixed(1);
     sauver();
   });
   for (const b of el.querySelectorAll('.rg-vm-pivot')) {

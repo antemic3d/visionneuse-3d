@@ -689,19 +689,22 @@ function bloquerCamera(oui, source = null) {
   document.body.classList.toggle('camera-bloquee', !!oui);
 }
 // bloquee : true / false ; non précisé = réglage "bloquee" de la vue nommée, sinon libre
-function allerVue(id, immediat = false, bloquee, source = 'vue') {
+// duree (s) : durée du vol ; doux : courbe plus lente au départ et à l'arrivée (vues des mesures)
+function allerVue(id, immediat = false, bloquee, source = 'vue', duree = 0.9, doux = false) {
   const v = vueCible(id);
   if (!v) return;
   const fige = bloquee ?? (typeof id === 'string' && config.vues?.[id]?.bloquee === true);
   bloquerCamera(fige, source);
   // écran en portrait : on recule pour garder le même cadrage horizontal
-  const k = camera.aspect < 1.2 ? Math.min(2.3, 1.2 / camera.aspect) : 1;
+  const k = id?.brute ? 1 : camera.aspect < 1.2 ? Math.min(2.3, 1.2 / camera.aspect) : 1;   // brute : vue déjà cadrée
   v.position.sub(v.cible).multiplyScalar(k).add(v.cible);
   if (immediat) {
     camera.position.copy(v.position); controls.target.copy(v.cible); controls.update(); vol.t = 1; return;
   }
   vol.de = { position: camera.position.clone(), cible: controls.target.clone() };
   vol.vers = v;
+  vol.duree = Math.max(0.1, +duree || 0.9);
+  vol.doux = doux;
   vol.t = 0;
 }
 const barreVues = $('#vues');
@@ -786,21 +789,33 @@ for (const b of document.querySelectorAll('.niveau')) {
   });
 }
 // Mode Mesure : vue dédiée (config.vueMesures.vue, sinon la vue actuelle), caméra bloquée par défaut
+// vue avant le clic sur Mesure : la caméra y revient quand on quitte le mode
+let vueAvantMesures = null;
+const dureeMesures = () => +config.vueMesures?.duree || 2;
 function entrerMesures() {
-  // vue propre à la toile déployée : config.vueMesures.deploye { vue, bloquee }, sinon celle de la toile repliée
+  // vue propre à la toile déployée : config.vueMesures.deploye { vue }, sinon celle de la toile repliée
   const base = config.vueMesures ?? {};
   const vm = toileDeployee() && base.deploye ? { ...base, ...base.deploye } : base;
   const fige = vm.bloquee !== false;
-  if (vm.vue) allerVue(vm.vue, false, fige, 'mesures');
+  if (vm.vue) allerVue(vm.vue, false, fige, 'mesures', dureeMesures(), true);
   else bloquerCamera(fige, 'mesures');
 }
 $('#cotes').addEventListener('click', () => {
   etat.cotes = !etat.cotes;
   appliquerEtat();
-  if (etat.cotes) entrerMesures();
-  else if (verrou.source === 'mesures') bloquerCamera(false);
+  if (etat.cotes) {
+    // en plein vol, la vue « d'avant » est la destination du vol en cours
+    const p = vol.t < 1 ? vol.vers : { position: camera.position, cible: controls.target };
+    vueAvantMesures = { position: p.position.toArray(), cible: p.cible.toArray(), brute: true };
+    entrerMesures();
+  } else {
+    if (verrou.source === 'mesures') bloquerCamera(false);
+    if (vueAvantMesures) allerVue(vueAvantMesures, false, false, 'vue', dureeMesures(), true);
+    vueAvantMesures = null;
+  }
 });
 $('#reinit').addEventListener('click', () => {
+  vueAvantMesures = null;
   for (const n of Object.values(niveaux)) n.bascule = false;
   etat.cotes = false;
   activerPoint(null);
@@ -871,7 +886,7 @@ renderer.setAnimationLoop(() => {
 
   if (vol.t < 1) {
     vol.t = Math.min(1, vol.t + dt / vol.duree);
-    const k = ease(vol.t);
+    const k = vol.doux ? (1 - Math.cos(Math.PI * vol.t)) / 2 : ease(vol.t);   // sinus : départ et arrivée tout en douceur
     camera.position.lerpVectors(vol.de.position, vol.vers.position, k);
     controls.target.lerpVectors(vol.de.cible, vol.vers.cible, k);
   }
