@@ -613,7 +613,21 @@
         0.114
       ]
     },
-    "bloquee": true
+    "bloquee": true,
+    "deploye": {
+      "vue": {
+        "position": [
+          -2.703,
+          5.022,
+          5.779
+        ],
+        "cible": [
+          -0.01,
+          1.531,
+          0.046
+        ]
+      }
+    }
   },
   "apercu": "apercu.jpg"
 }
