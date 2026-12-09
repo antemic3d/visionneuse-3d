@@ -152,8 +152,9 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       ${[['longueur', 'Traits de longueur', 'le long du rang'], ['largeur', 'Traits de largeur', 'en travers du rang'], ['hauteur', 'Traits de hauteur', 'verticaux']].map(([f, t, d]) => `
       <details class="sous"><summary>${t} <span>(${d})</span></summary>
         ${['X', 'Y', 'Z'].map((a) => curseur(`mesures.${f}${a}`, `Position ${a}`, -1, 1, 0.005)).join('')}
+        ${curseur(`mesures.${f}EtiquetteY`, 'Hauteur vignette', -1, 1, 0.005)}
       </details>`).join('')}
-      <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement.</p>
+      <p class="aide">Décalage propre à chaque famille, en mètres, ajouté à l'écartement. « Hauteur vignette » monte (+) ou descend (−) l'étiquette de texte sans bouger le trait.</p>
       <label class="ligne">Vignette : fond <input type="color" data-k="mesures.etiquetteFond"></label>
       <label class="ligne">Vignette : texte <input type="color" data-k="mesures.etiquetteTexte"></label>
       <label class="ligne">Vignette : bordure <input type="color" data-k="mesures.etiquetteBordure"></label>
@@ -169,12 +170,14 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         ${['X', 'Y', 'Z'].map((a) => curseur(`${k}.ligne${a}`, `Position ${a}`, -4, 4, 0.005)).join('')}
         <label class="ligne">Couleur du rectangle <input type="color" data-k="${k}.couleurPlan"></label>
         ${curseur(`${k}.opacitePlan`, 'Opacité du rectangle', 0, 1, 0.01)}
+        ${curseur(`${k}.libelleY`, 'Hauteur du libellé', -2, 2, 0.005)}
         <p class="sous-titre">Cote de hauteur</p>
         <label class="ligne">Couleur <input type="color" data-k="${k}.coteCouleur"></label>
         ${curseur(`${k}.coteEpaisseur`, 'Épaisseur', 0.001, 0.03, 0.001)}
         ${curseur(`${k}.coteX`, 'Position X', -1, 8, 0.005)}
         ${curseur(`${k}.coteY`, 'Position Y', -1, 1, 0.005)}
         ${curseur(`${k}.coteZ`, 'Position Z', -2, 2, 0.005)}
+        ${curseur(`${k}.coteEtiquetteY`, 'Hauteur vignette', -2, 2, 0.005)}
         <div class="boutons"><button data-raz-niveau="${id}">Valeurs d'origine</button></div>
       </details>`; }).join('')}
       <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Couleur et épaisseur de la cote suivent les mesures tant qu'elles n'ont pas été modifiées.</p>

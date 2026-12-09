@@ -36,6 +36,7 @@ export const RENDU_DEFAUT = {
     etiquetteFond: '#1d1d1b', etiquetteTexte: '#ffffff', etiquetteBordure: '#1d1d1b', etiquettePolice: 'Geist',
     // décalage propre à chaque famille de cotes, en m (longueur = le long du rang, largeur = en travers)
     longueurX: 0, longueurY: 0, longueurZ: 0, largeurX: 0, largeurY: 0, largeurZ: 0, hauteurX: 0, hauteurY: 0, hauteurZ: 0,
+    longueurEtiquetteY: 0, largeurEtiquetteY: 0, hauteurEtiquetteY: 0,   // hauteur des vignettes, en m
   },
   // repères de hauteur : réglages par niveau (niveaux.<id>.*), valeurs par défaut tirées de la config
   niveaux: {},

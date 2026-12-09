@@ -516,6 +516,18 @@
             "hauteurZ": {
               "type": "number",
               "description": "Décalage des traits de hauteur sur l'axe Z (m)"
+            },
+            "longueurEtiquetteY": {
+              "type": "number",
+              "description": "Décalage vertical des vignettes des traits de longueur (m)"
+            },
+            "largeurEtiquetteY": {
+              "type": "number",
+              "description": "Décalage vertical des vignettes des traits de largeur (m)"
+            },
+            "hauteurEtiquetteY": {
+              "type": "number",
+              "description": "Décalage vertical des vignettes des traits de hauteur (m)"
             }
           }
         },
@@ -616,6 +628,14 @@
               },
               "coteZ": {
                 "type": "number"
+              },
+              "libelleY": {
+                "type": "number",
+                "description": "Décalage vertical du libellé du repère (m)"
+              },
+              "coteEtiquetteY": {
+                "type": "number",
+                "description": "Décalage vertical de la vignette de la cote de hauteur (m)"
               }
             }
           }

@@ -257,6 +257,7 @@ const DEFAUTS_NIVEAUX = Object.fromEntries(Object.entries(niveaux).map(([id], id
     couleurPlan: n.couleur, opacitePlan: n.opacite ?? 0.3, couleurTrait: n.couleurTrait || n.couleur,
     epaisseurTrait: 0.014, longueur: +(E.xMax - E.xMin).toFixed(3), ligneX: 0, ligneY: 0, ligneZ: 0,
     coteCouleur: null, coteEpaisseur: null, coteX: +(0.3 + idx * 0.22).toFixed(3), coteY: 0, coteZ: 0,
+    libelleY: 0, coteEtiquetteY: 0,
   }];
 }));
 
@@ -321,7 +322,8 @@ function appliquerMesures(v = {}) {
   const propre = (f) => new THREE.Vector3(mesures[`${f}X`] ?? 0, mesures[`${f}Y`] ?? 0, mesures[`${f}Z`] ?? 0);
   for (const sg of sousCotes) sg.position.copy(sg.userData.decal).multiply(e).add(propre(sg.userData.famille));
   for (const c of Object.values(typeof cotes === 'object' ? cotes : {})) {
-    for (const l of c.labels) l.pos.copy(l.decal).multiply(e).add(propre(l.famille)).add(l.base);
+    // vignette : suit son trait, plus un décalage vertical propre à la famille (…EtiquetteY, en m)
+    for (const l of c.labels) l.pos.copy(l.decal).multiply(e).add(propre(l.famille)).add(l.base).setY(l.pos.y + (mesures[`${l.famille}EtiquetteY`] ?? 0));
   }
   try { appliquerNiveaux(); } catch { /* repères pas encore prêts */ }
   const st = calque.style;   // vignettes des cotes
@@ -403,13 +405,13 @@ function appliquerNiveaux() {
     teinter(n.ligne.material, v.couleurTrait);
     n.ligne.visible = n.ligne.material.opacity > 0.001;
     n.label.style.setProperty('--trait', v.couleurTrait);
-    n.ancre.set(xc + v.ligneX - L / 2 + 0.05, h + v.ligneY, v.ligneZ);
+    n.ancre.set(xc + v.ligneX - L / 2 + 0.05, h + v.ligneY + (+v.libelleY || 0), v.ligneZ);
     // cote de hauteur : X compté depuis le début du rang ; couleur et épaisseur des mesures si vides
     n.groupeCote.position.set(E.xMin + v.coteX, v.coteY, v.coteZ);
     teinter(n.matCote, v.coteCouleur || mesures.couleur);
     const r = Math.max(+(v.coteEpaisseur ?? mesures.epaisseur) || mesures.epaisseur, 0.0005) / 2;
     for (const t of n.traitsCote) t.scale.set(r, t.userData.longueur, r);
-    n.cote.pos.copy(n.groupeCote.position).add(new THREE.Vector3(0, h / 2, 0));
+    n.cote.pos.copy(n.groupeCote.position).add(new THREE.Vector3(0, h / 2 + (+v.coteEtiquetteY || 0), 0));
   }
 }
 rendu.surNiveaux = appliquerNiveaux;
