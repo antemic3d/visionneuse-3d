@@ -161,10 +161,16 @@ body.integre .marque { display: none; }
 .chargement.fini { opacity: 0; pointer-events: none; }
 /* aperçu flouté derrière le chargement ; le voile garde logo et texte lisibles */
 .chargement { overflow: hidden; }
-.chargement-fond { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(22px) saturate(1.05); transform: scale(1.04); z-index: -1; opacity: 0; transition: opacity .5s; }
+.chargement-fond { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(22px) saturate(1.05) brightness(1.06); transform: scale(1.04); z-index: -1; opacity: 0; transition: opacity .5s; }
 .chargement.avec-apercu .chargement-fond { opacity: 1; }
 .chargement.avec-apercu { background: #f3f6f3; isolation: isolate; }
-.chargement.avec-apercu::before { content: ""; position: absolute; inset: 0; background: rgba(243, 246, 243, .45); z-index: -1; }
+/* voile blanchâtre léger ; logo, barre et texte en blanc avec une ombre douce pour rester lisibles */
+.chargement.avec-apercu::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(42% 30% at 50% 50%, rgba(0, 0, 0, .26), transparent 75%), rgba(255, 255, 255, .28); }
+.chargement.avec-apercu img { filter: brightness(0) invert(1) drop-shadow(0 1px 8px rgba(0, 0, 0, .45)); }
+.chargement.avec-apercu p { color: #fff; font-weight: 500; text-shadow: 0 1px 10px rgba(0, 0, 0, .45), 0 0 2px rgba(0, 0, 0, .25); }
+.chargement.avec-apercu .barre { background: rgba(255, 255, 255, .45); box-shadow: 0 1px 8px rgba(0, 0, 0, .2); }
+.chargement.avec-apercu .barre span { background: #fff; }
 .chargement > :not(.chargement-fond) { position: relative; }
 
 /* Points d'intérêt : personnalisables (rendu.points : fond, texte, bordure, police) */
