@@ -258,6 +258,8 @@ const DEFAUTS_NIVEAUX = Object.fromEntries(Object.entries(niveaux).map(([id], id
     epaisseurTrait: 0.014, longueur: +(E.xMax - E.xMin).toFixed(3), ligneX: 0, ligneY: 0, ligneZ: 0,
     coteCouleur: null, coteEpaisseur: null, coteX: +(0.3 + idx * 0.22).toFixed(3), coteY: 0, coteZ: 0,
     libelleX: 0, libelleY: 0, libelleZ: 0, libelleTaille: 13,
+    libelleFond: '#ffffff', libelleTexte: '#1d1d1b', libelleBordure: '#ffffff00', libellePolice: 'Geist',
+    coteEtiquetteFond: null, coteEtiquetteTexte: null, coteEtiquetteBordure: null, coteEtiquettePolice: null,
     coteEtiquetteX: 0, coteEtiquetteY: 0, coteEtiquetteZ: 0, coteEtiquetteTaille: null,
   }];
 }));
@@ -314,19 +316,35 @@ function teinter(mat, s, opacite = 1) {
   mat.transparent = true;
   mat.depthWrite = mat.opacity >= 0.999 && mat.userData.depthWrite !== false;
 }
+// Réglages des mesures selon l'état de la toile : rendu.mesures pour la toile repliée,
+// complétés par rendu.mesuresDeploye (seulement les valeurs qui changent) pour la toile déployée
+function mesuresPour(etatToile) {
+  if (etatToile !== 'ouvert') return mesures;
+  const r = { ...mesures };
+  for (const [k, x] of Object.entries(rendu.etat.mesuresDeploye ?? {})) if (x !== null && x !== undefined && x !== '') r[k] = x;
+  return r;
+}
+const toileDeployee = () => { try { return anim.cible === ouvertT; } catch { return false; } };
 function appliquerMesures(v = {}) {
   Object.assign(mesures, v);
-  const r = Math.max(mesures.epaisseur, 0.0005) / 2;
-  for (const t of traits) t.scale.set(r, t.userData.longueur, r);
-  teinter(matCote, mesures.couleur);
-  const e = new THREE.Vector3(mesures.ecartementX ?? 0, mesures.ecartementY ?? 0, mesures.ecartementZ ?? 0);
-  const propre = (f) => new THREE.Vector3(mesures[`${f}X`] ?? 0, mesures[`${f}Y`] ?? 0, mesures[`${f}Z`] ?? 0);
-  for (const sg of sousCotes) sg.position.copy(sg.userData.decal).multiply(e).add(propre(sg.userData.famille));
-  for (const c of Object.values(typeof cotes === 'object' ? cotes : {})) {
-    // vignette : suit son trait, plus un décalage vertical propre à la famille (…EtiquetteY, en m)
+  for (const [etatToile, c] of Object.entries(typeof cotes === 'object' ? cotes : {})) {
+    const m = mesuresPour(etatToile);
+    const r = Math.max(+m.epaisseur || 0.006, 0.0005) / 2;
+    for (const t of c.traits) t.scale.set(r, t.userData.longueur, r);
+    teinter(c.mat, m.couleur);
+    const e = new THREE.Vector3(m.ecartementX ?? 0, m.ecartementY ?? 0, m.ecartementZ ?? 0);
+    const propre = (f) => new THREE.Vector3(m[`${f}X`] ?? 0, m[`${f}Y`] ?? 0, m[`${f}Z`] ?? 0);
+    for (const sg of c.sous) sg.position.copy(sg.userData.decal).multiply(e).add(propre(sg.userData.famille));
+    // vignette : suit son trait, plus un décalage propre à la famille (…EtiquetteX/Y/Z, en m)
     for (const l of c.labels) {
-      const f = l.famille, dv = new THREE.Vector3(mesures[`${f}EtiquetteX`] ?? 0, mesures[`${f}EtiquetteY`] ?? 0, mesures[`${f}EtiquetteZ`] ?? 0);
+      const f = l.famille, dv = new THREE.Vector3(m[`${f}EtiquetteX`] ?? 0, m[`${f}EtiquetteY`] ?? 0, m[`${f}EtiquetteZ`] ?? 0);
       l.pos.copy(l.decal).multiply(e).add(propre(f)).add(l.base).add(dv);
+      const st = l.el.style;
+      st.setProperty('--cote-fond', m.etiquetteFond);
+      st.setProperty('--cote-texte', m.etiquetteTexte);
+      st.setProperty('--cote-bordure', m.etiquetteBordure);
+      st.setProperty('--cote-police', POLICES[m.etiquettePolice] ?? POLICES.Geist);
+      st.setProperty('--cote-taille', `${+m.etiquetteTaille || 12.5}px`);
     }
   }
   try { appliquerNiveaux(); } catch { /* repères pas encore prêts */ }
@@ -342,7 +360,8 @@ const CENTRE_COTES = new THREE.Vector3(0, 0.6, 0);
 const sousCotes = [];
 for (const [etat, liste] of Object.entries(config.cotes ?? {})) {
   const g = new THREE.Group();
-  const labels = [];
+  const labels = [], traitsEtat = [], sous = [];
+  const mat = etat === 'ferme' ? matCote : matCote.clone();
   for (const c of liste) {
     const a = new THREE.Vector3(...c.de), b = new THREE.Vector3(...c.a);
     const dir = b.clone().sub(a).normalize();
@@ -358,11 +377,12 @@ for (const [etat, liste] of Object.entries(config.cotes ?? {})) {
     sg.userData.famille = famille;
     sg.userData.decal = new THREE.Vector3(
       ...['x', 'y', 'z'].map((k) => (k === axeTrait ? 0 : (Math.sign(mil[k] - CENTRE_COTES[k]) || 1))));
-    sg.add(trait(a, b),
-      trait(a.clone().addScaledVector(perp, t), a.clone().addScaledVector(perp, -t)),
-      trait(b.clone().addScaledVector(perp, t), b.clone().addScaledVector(perp, -t)));
+    sg.add(trait(a, b, mat, traitsEtat),
+      trait(a.clone().addScaledVector(perp, t), a.clone().addScaledVector(perp, -t), mat, traitsEtat),
+      trait(b.clone().addScaledVector(perp, t), b.clone().addScaledVector(perp, -t), mat, traitsEtat));
     g.add(sg);
     sousCotes.push(sg);
+    sous.push(sg);
     const el = document.createElement('div');
     el.className = 'cote';
     el.textContent = c.texte;
@@ -372,7 +392,8 @@ for (const [etat, liste] of Object.entries(config.cotes ?? {})) {
   }
   g.visible = false;
   stage.scene.add(g);
-  cotes[etat] = { groupe: g, labels };
+  traits.push(...traitsEtat);
+  cotes[etat] = { groupe: g, labels, traits: traitsEtat, sous, mat };
 }
 // Cote de hauteur sur chaque repère de niveau : du sol à la hauteur, au début du rang.
 // Trait, couleur, épaisseur et positions propres à chaque repère (rendu.niveaux.<id>).
@@ -412,6 +433,19 @@ function appliquerNiveaux() {
     n.label.style.setProperty('--trait', v.couleurTrait);
     n.ancre.set(xc + v.ligneX - L / 2 + 0.05 + (+v.libelleX || 0), h + v.ligneY + (+v.libelleY || 0), v.ligneZ + (+v.libelleZ || 0));
     n.label.style.fontSize = `${+v.libelleTaille || 13}px`;
+    {   // libellé « Hauteur … » : couleurs et police propres au repère
+      const sp = n.label.firstElementChild;
+      sp.style.background = v.libelleFond;
+      sp.style.color = v.libelleTexte;
+      sp.style.border = `1.5px solid ${v.libelleBordure}`;
+      n.label.style.fontFamily = POLICES[v.libellePolice] ?? POLICES.Geist;
+    }
+    // vignette en cm : couleurs et police propres, sinon celles des mesures (null)
+    for (const [cle, prop] of [['coteEtiquetteFond', '--cote-fond'], ['coteEtiquetteTexte', '--cote-texte'], ['coteEtiquetteBordure', '--cote-bordure']]) {
+      if (v[cle]) n.cote.el.style.setProperty(prop, v[cle]); else n.cote.el.style.removeProperty(prop);
+    }
+    if (v.coteEtiquettePolice) n.cote.el.style.setProperty('--cote-police', POLICES[v.coteEtiquettePolice] ?? POLICES.Geist);
+    else n.cote.el.style.removeProperty('--cote-police');
     // cote de hauteur : X compté depuis le début du rang ; couleur et épaisseur des mesures si vides
     n.groupeCote.position.set(E.xMin + v.coteX, v.coteY, v.coteZ);
     teinter(n.matCote, v.coteCouleur || mesures.couleur);
@@ -463,9 +497,14 @@ const ouverture = () => 1 - Math.abs(anim.t - ouvertT) / clip.duration;
 
 const bascule = $('#deploiement');
 function deployer(oui) {
+  const avant = anim.cible;
   anim.cible = oui ? ouvertT : fermeT;
   majBascule();
   emettre();
+  if (avant !== anim.cible) {
+    try { appliquerEtat(); if (etat.cotes && verrou.source !== 'point') entrerMesures(); } catch { /* démarrage */ }
+    window.dispatchEvent(new CustomEvent('visionneuse:deploiement', { detail: !!oui }));
+  }
 }
 function majBascule() {
   const ouvertCible = anim.cible === ouvertT;
@@ -553,7 +592,7 @@ function appliquerEtat() {
   // vigne : transparente par défaut (comme les slides), opaque pour le rognage
   // opacité de la vigne : rendu.vigne.opacite hors mesures (1 par défaut), rendu.mesures.opaciteVigne
   // quand les cotes sont affichées ; le point « vigneOpaque » force 1 hors mesures
-  const opaciteVigne = etat.cotes ? mesures.opaciteVigne
+  const opaciteVigne = etat.cotes ? mesuresPour(toileDeployee() ? 'ouvert' : 'ferme').opaciteVigne
     : (effets.has('vigneOpaque') ? 1 : (rendu.etat.vigne?.opacite ?? 1));
   const opaque = opaciteVigne >= 0.999;
   for (const m of vigneMats) {
@@ -738,7 +777,9 @@ for (const b of document.querySelectorAll('.niveau')) {
 }
 // Mode Mesure : vue dédiée (config.vueMesures.vue, sinon la vue actuelle), caméra bloquée par défaut
 function entrerMesures() {
-  const vm = config.vueMesures ?? {};
+  // vue propre à la toile déployée : config.vueMesures.deploye { vue, bloquee }, sinon celle de la toile repliée
+  const base = config.vueMesures ?? {};
+  const vm = toileDeployee() && base.deploye ? { ...base, ...base.deploye } : base;
   const fige = vm.bloquee !== false;
   if (vm.vue) allerVue(vm.vue, false, fige, 'mesures');
   else bloquerCamera(fige, 'mesures');
@@ -855,7 +896,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures };
+window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

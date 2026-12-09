@@ -730,9 +730,53 @@
                   "null"
                 ],
                 "description": "px ; null = taille des mesures"
+              },
+              "libelleFond": {
+                "type": "string"
+              },
+              "libelleTexte": {
+                "type": "string"
+              },
+              "libelleBordure": {
+                "type": "string"
+              },
+              "libellePolice": {
+                "type": "string"
+              },
+              "coteEtiquetteFond": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "null = valeur des mesures"
+              },
+              "coteEtiquetteTexte": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "null = valeur des mesures"
+              },
+              "coteEtiquetteBordure": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "null = valeur des mesures"
+              },
+              "coteEtiquettePolice": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "null = valeur des mesures"
               }
             }
           }
+        },
+        "mesuresDeploye": {
+          "type": "object",
+          "description": "Réglages des mesures pour la toile déployée : mêmes clés que rendu.mesures, seules les valeurs qui diffèrent ; les autres reprennent rendu.mesures"
         }
       }
     },
@@ -836,6 +880,41 @@
           "type": "boolean",
           "default": true,
           "description": "Caméra figée en mode Mesure (vrai par défaut)"
+        },
+        "deploye": {
+          "type": "object",
+          "description": "Vue et blocage propres à la toile déployée",
+          "properties": {
+            "vue": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "position",
+                    "cible"
+                  ],
+                  "properties": {
+                    "position": {
+                      "$ref": "#/$defs/vec3"
+                    },
+                    "cible": {
+                      "$ref": "#/$defs/vec3"
+                    }
+                  }
+                }
+              ],
+              "description": "Nom d'une vue de config.vues, vue propre au point { position, cible } (cible = pivot), ou null"
+            },
+            "bloquee": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

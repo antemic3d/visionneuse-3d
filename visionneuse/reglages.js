@@ -36,6 +36,10 @@ const CSS = `
 .reglages .couleur input.hexa:focus{border-color:var(--rg);outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--rg) 25%,transparent)}
 .reglages .couleur .opacite{grid-column:1/-1;display:grid;grid-template-columns:44px 1fr 56px;gap:5px;align-items:center}
 .reglages .couleur .opacite small{font-size:11px;color:#000}
+.reglages .segment-toile{display:flex;align-items:center;gap:4px;margin:2px 0 4px}
+.reglages .segment-toile span{font-size:12px;color:#000;margin-right:6px}
+.reglages .segment-toile button{flex:1}
+.reglages .segment-toile button[aria-pressed="true"]{background:var(--rg);border-color:var(--rg);color:#fff}
 .reglages button.actif{outline:3px solid color-mix(in srgb,var(--rg) 35%,transparent)}
 .reglages textarea[data-pt]{height:auto;font:inherit;font-size:12.5px;margin:0;padding:4px 6px;color:#000}
 .reglages details.sous{margin:4px 0;padding:2px 0 2px 8px;border-left:2px solid color-mix(in srgb,var(--rg) 35%,#fff)}
@@ -174,7 +178,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <label>Opacité de la vigne <input type="range" data-k="vigne.opacite" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <p class="aide">Hors mesures (1 = opaque).</p>
     </fieldset>
-    <fieldset><legend>Mesures</legend>
+    <fieldset id="rg-mesures"><legend>Mesures</legend>
+      <div class="segment-toile" role="group" aria-label="Réglages pour la toile">
+        <span>Toile</span><button data-toile="ferme" aria-pressed="true">Repliée</button><button data-toile="ouvert" aria-pressed="false">Déployée</button>
+      </div>
+      <p class="aide" id="rg-toile-aide"></p>
+      <div class="boutons" id="rg-toile-raz-bloc" hidden><button id="rg-toile-raz">Reprendre les valeurs de la toile repliée</button></div>
       <label>Épaisseur du trait <input type="range" data-k="mesures.epaisseur" min="0.001" max="0.03" step="0.001"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <label>Écartement X <input type="range" data-k="mesures.ecartementX" min="-0.1" max="0.3" step="0.005"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <label>Écartement Y <input type="range" data-k="mesures.ecartementY" min="-0.1" max="0.3" step="0.005"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
@@ -215,6 +224,10 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         ${curseur(`${k}.libelleY`, 'Position Y', -2, 2, 0.005)}
         ${curseur(`${k}.libelleZ`, 'Position Z', -2, 2, 0.005)}
         ${curseur(`${k}.libelleTaille`, 'Taille du texte', 8, 32, 0.5)}
+        <label class="ligne">Fond <input type="color" data-k="${k}.libelleFond"></label>
+        <label class="ligne">Texte <input type="color" data-k="${k}.libelleTexte"></label>
+        <label class="ligne">Bordure <input type="color" data-k="${k}.libelleBordure"></label>
+        <label class="ligne">Police <select data-k="${k}.libellePolice"><option>Geist</option><option>Helvetica</option><option>Arial</option><option>Georgia</option><option>Système</option><option>Mono</option></select></label>
         <p class="sous-titre">Cote de hauteur</p>
         <label class="ligne">Couleur <input type="color" data-k="${k}.coteCouleur"></label>
         ${curseur(`${k}.coteEpaisseur`, 'Épaisseur', 0.001, 0.03, 0.001)}
@@ -226,9 +239,13 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         ${curseur(`${k}.coteEtiquetteY`, 'Position Y', -2, 2, 0.005)}
         ${curseur(`${k}.coteEtiquetteZ`, 'Position Z', -2, 2, 0.005)}
         ${curseur(`${k}.coteEtiquetteTaille`, 'Taille du texte', 8, 32, 0.5)}
+        <label class="ligne">Fond <input type="color" data-k="${k}.coteEtiquetteFond"></label>
+        <label class="ligne">Texte <input type="color" data-k="${k}.coteEtiquetteTexte"></label>
+        <label class="ligne">Bordure <input type="color" data-k="${k}.coteEtiquetteBordure"></label>
+        <label class="ligne">Police <select data-k="${k}.coteEtiquettePolice"><option>Geist</option><option>Helvetica</option><option>Arial</option><option>Georgia</option><option>Système</option><option>Mono</option></select></label>
         <div class="boutons"><button data-raz-niveau="${id}">Valeurs d'origine</button></div>
       </details>`; }).join('')}
-      <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Couleur et épaisseur de la cote suivent les mesures tant qu'elles n'ont pas été modifiées.</p>
+      <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Couleur, épaisseur, taille et couleurs de vignette de la cote suivent les mesures (toile repliée) tant qu'elles n'ont pas été modifiées.</p>
     </fieldset>` : ''}
     <fieldset><legend>Lumières</legend>
       <label class="ligne">Lumière <select id="rg-liste"></select></label>
@@ -363,11 +380,16 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   const chemin = (o, k) => k.split('.').reduce((x, p) => x?.[p], o);
   const lire = (k) => {
     let v = chemin(etat(), k);
+    // toile déployée : une valeur non modifiée reprend celle de la toile repliée
+    if ((v === undefined || v === null || v === '') && k.startsWith('mesuresDeploye.')) v = chemin(etat(), `mesures.${k.slice(15)}`);
     if ((v === undefined || v === null) && k.startsWith('niveaux.')) {   // repère jamais modifié : valeurs de départ
       v = chemin({ niveaux: window.visionneuse?.defautsNiveaux ?? {} }, k);
       if (v === null && k.endsWith('.coteCouleur')) v = etat().mesures?.couleur;
       if (v === null && k.endsWith('.coteEpaisseur')) v = etat().mesures?.epaisseur;
       if (v === null && k.endsWith('.coteEtiquetteTaille')) v = etat().mesures?.etiquetteTaille ?? 12.5;
+      for (const [c, d] of [['Fond', 'etiquetteFond'], ['Texte', 'etiquetteTexte'], ['Bordure', 'etiquetteBordure'], ['Police', 'etiquettePolice']]) {
+        if (v === null && k.endsWith(`.coteEtiquette${c}`)) v = etat().mesures?.[d];
+      }
     }
     return v;
   };
@@ -440,12 +462,13 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       const v = i.type === 'color' ? valeurCouleur(i) : i.tagName === 'SELECT' ? i.value : parseFloat(i.value);
       await rendu.appliquer(partiel(i.dataset.k, v));
       // les cotes de repère non modifiées suivent la couleur, l'épaisseur et la taille des mesures : on rafraîchit leurs champs
-      if (/^mesures\.(couleur|epaisseur|etiquetteTaille)$/.test(i.dataset.k)) {
-        for (const id of niveauxIds) for (const [c, d] of [['coteCouleur', 'couleur'], ['coteEpaisseur', 'epaisseur'], ['coteEtiquetteTaille', 'etiquetteTaille']]) {
+      if (/^mesures\.(couleur|epaisseur|etiquette(Taille|Fond|Texte|Bordure|Police))$/.test(i.dataset.k)) {
+        for (const id of niveauxIds) for (const [c, d] of [['coteCouleur', 'couleur'], ['coteEpaisseur', 'epaisseur'], ['coteEtiquetteTaille', 'etiquetteTaille'],
+          ['coteEtiquetteFond', 'etiquetteFond'], ['coteEtiquetteTexte', 'etiquetteTexte'], ['coteEtiquetteBordure', 'etiquetteBordure'], ['coteEtiquettePolice', 'etiquettePolice']]) {
           if (etat().niveaux?.[id]?.[c] != null) continue;
           const f = el.querySelector(`[data-k="niveaux.${id}.${c}"]`);
           if (!f) continue;
-          if (f.type === 'color') poserCouleur(f, etat().mesures[d]); else { f.value = etat().mesures[d]; afficher(f, f.value); }
+          if (f.type === 'color') poserCouleur(f, etat().mesures[d]); else if (f.tagName === 'SELECT') f.value = etat().mesures[d]; else { f.value = etat().mesures[d]; afficher(f, f.value); }
         }
       }
       $('#rg-json').value = JSON.stringify({ rendu: rendu.exporter() }, null, 2);
@@ -830,14 +853,18 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   const optionsVues = (vide) => `<option value="">${vide}</option>`
     + Object.entries(config.vues ?? {}).map(([k, v]) => `<option value="${k}">Vue « ${v.libelle ?? k} »</option>`).join('')
     + '<option value="__perso">Vue propre (pivot cliqué)</option>';
+  let toileEdit = 'ferme';
   function remplirVueMesures() {
-    const vm = config.vueMesures ?? {}, sel = $('#rg-vm-vue');
+    const base = config.vueMesures ?? {};
+    const vm = toileEdit === 'ouvert' ? { ...base, ...(base.deploye ?? {}) } : base, sel = $('#rg-vm-vue');
     sel.innerHTML = optionsVues('Aucune (la caméra reste où elle est)');
     sel.value = vm.vue && typeof vm.vue === 'object' ? '__perso' : (vm.vue ?? '');
     $('#rg-vm-bloquee').checked = vm.bloquee !== false;
   }
   function majVueMesures(modif) {
-    config.vueMesures = { vue: null, bloquee: true, ...(config.vueMesures ?? {}), ...modif };
+    config.vueMesures = { vue: null, bloquee: true, ...(config.vueMesures ?? {}) };
+    if (toileEdit === 'ouvert') config.vueMesures.deploye = { ...(config.vueMesures.deploye ?? {}), ...modif };
+    else Object.assign(config.vueMesures, modif);
     sauver();
     remplirVueMesures();
     if (V?.etat?.cotes) V.entrerMesures?.();
@@ -935,6 +962,34 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     sauverPts(false);
     if (p.vue && V?.etat?.point === p.id) V.allerVue(p.vue, false, p.vueBloquee, 'point');
   });
+  // Mesures : réglages de la toile repliée (rendu.mesures) ou déployée (rendu.mesuresDeploye)
+  function basculerToile(t, deployerVue = true) {
+    toileEdit = t;
+    for (const i of $('#rg-mesures').querySelectorAll('[data-k]')) {
+      i.dataset.k = i.dataset.k.replace(/^mesures(Deploye)?\./, t === 'ouvert' ? 'mesuresDeploye.' : 'mesures.');
+    }
+    for (const b of $('#rg-mesures').querySelectorAll('[data-toile]')) b.setAttribute('aria-pressed', String(b.dataset.toile === t));
+    $('#rg-toile-aide').textContent = t === 'ouvert'
+      ? 'Réglages de la toile déployée. Une valeur non modifiée reprend celle de la toile repliée.'
+      : 'Réglages de la toile repliée. Ils servent aussi de base à la toile déployée.';
+    $('#rg-toile-raz-bloc').hidden = t !== 'ouvert';
+    remplir();
+    remplirVueMesures();
+    if (deployerVue && V?.deployer && V.toileDeployee?.() !== (t === 'ouvert')) V.deployer(t === 'ouvert');
+  }
+  for (const b of $('#rg-mesures').querySelectorAll('[data-toile]')) b.addEventListener('click', (e) => { e.preventDefault(); basculerToile(b.dataset.toile); });
+  window.addEventListener('visionneuse:deploiement', (e) => { if ((e.detail ? 'ouvert' : 'ferme') !== toileEdit) basculerToile(e.detail ? 'ouvert' : 'ferme', false); });
+  $('#rg-toile-raz').addEventListener('click', async (e) => {
+    e.preventDefault();
+    rendu.etat.mesuresDeploye = {};
+    if (config.vueMesures?.deploye) delete config.vueMesures.deploye;
+    await rendu.appliquer({});
+    sauver(); remplir(); remplirVueMesures();
+    if (V?.etat?.cotes) V.entrerMesures?.();
+    $('#rg-statut').textContent = 'La toile déployée reprend les mesures de la toile repliée.';
+  });
+  basculerToile(V?.toileDeployee?.() ? 'ouvert' : 'ferme', false);
+
   $('#rg-vm-vue').addEventListener('change', (e) => {
     if (e.target.value === '__perso') { if (!(config.vueMesures?.vue && typeof config.vueMesures.vue === 'object')) modeCanvas('pivotMesures'); return; }
     majVueMesures({ vue: e.target.value || null });

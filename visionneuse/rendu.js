@@ -40,6 +40,8 @@ export const RENDU_DEFAUT = {
     longueurEtiquetteX: 0, longueurEtiquetteY: 0, longueurEtiquetteZ: 0, largeurEtiquetteX: 0, largeurEtiquetteY: 0, largeurEtiquetteZ: 0,
     hauteurEtiquetteX: 0, hauteurEtiquetteY: 0, hauteurEtiquetteZ: 0, etiquetteTaille: 12.5,
   },
+  // mesures de la toile déployée : seulement les valeurs qui diffèrent de la toile repliée
+  mesuresDeploye: {},
   // repères de hauteur : réglages par niveau (niveaux.<id>.*), valeurs par défaut tirées de la config
   niveaux: {},
   hdri: { nom: 'studio', intensite: 1, rotation: 0, fond: 'ciel', flou: 0.6 },

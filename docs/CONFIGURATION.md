@@ -158,11 +158,16 @@ une passe plein écran.
 - `opaciteVigne`, l'opacité de la végétation tant que les cotes sont affichées ;
 - l'aspect des vignettes de cote : `etiquetteFond`, `etiquetteTexte`, `etiquetteBordure` et `etiquettePolice` (Geist, Helvetica, Arial, Georgia, Système, Mono).
 
+`mesuresDeploye` règle les mesures de la toile déployée : mêmes clés que `mesures`, en ne gardant que les
+valeurs qui changent (ex. `{ "couleur": "#c0392b", "hauteurY": 0.3 }`) ; les autres reprennent `mesures`.
+Dans l'éditeur, le sélecteur « Toile : Repliée / Déployée » de la section Mesures bascule les champs et la
+toile. `vueMesures.deploye` (`{ vue, bloquee }`) donne une vue propre à la toile déployée.
+
 `niveaux.<id>` règle chaque repère de hauteur (ids de `config.niveaux`, ex. `rognage`, `palissage`).
 Une clé absente reprend la valeur de la config :
 - trait et rectangle : `couleurTrait`, `epaisseurTrait` (m), `longueur` (m), `ligneX/Y/Z` (décalage depuis le centre du rang, m), `couleurPlan`, `opacitePlan` ;
-- libellé du repère : `libelleX/Y/Z` (décalage, m) et `libelleTaille` (px, 13 par défaut) ;
-- cote de hauteur : `coteEtiquetteX/Y/Z` (position de sa vignette, m), `coteEtiquetteTaille` (px, `null` = taille des mesures), `coteCouleur` et `coteEpaisseur` (`null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
+- libellé du repère : `libelleX/Y/Z` (décalage, m), `libelleTaille` (px, 13 par défaut), `libelleFond`, `libelleTexte`, `libelleBordure`, `libellePolice` ;
+- cote de hauteur : `coteEtiquetteX/Y/Z` (position de sa vignette, m), `coteEtiquetteTaille` (px, `null` = taille des mesures), `coteEtiquetteFond`, `coteEtiquetteTexte`, `coteEtiquetteBordure`, `coteEtiquettePolice` (`null` = valeurs des mesures), `coteCouleur` et `coteEpaisseur` (`null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
 
 ```json
 "niveaux": { "rognage": { "couleurTrait": "#7fa95a", "epaisseurTrait": 0.02, "ligneZ": 0.1, "coteX": 0.4, "coteZ": -0.3 } }
