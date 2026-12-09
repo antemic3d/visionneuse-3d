@@ -299,11 +299,24 @@ const mesures = {
   etiquetteFond: '#1d1d1b', etiquetteTexte: '#ffffff', etiquetteBordure: '#1d1d1b', etiquettePolice: 'Geist',
 };
 const POLICES = { Geist: '"Geist", "Helvetica Neue", Arial, sans-serif', Helvetica: '"Helvetica Neue", Helvetica, Arial, sans-serif', Arial: 'Arial, sans-serif', Georgia: 'Georgia, "Times New Roman", serif', Système: 'system-ui, -apple-system, "Segoe UI", sans-serif', Mono: 'ui-monospace, Consolas, monospace' };
+// Couleurs : #RRGGBB ou #RRGGBBAA (transparence dans les deux derniers chiffres)
+function couleurAlpha(s, defaut = '#1d1d1b') {
+  const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(s ?? '').trim());
+  if (!m) return { hex: s || defaut, a: 1 };
+  return { hex: `#${m[1]}`, a: m[2] ? parseInt(m[2], 16) / 255 : 1 };
+}
+function teinter(mat, s, opacite = 1) {
+  const c = couleurAlpha(s);
+  mat.color.set(c.hex);
+  mat.opacity = c.a * opacite;
+  mat.transparent = true;
+  mat.depthWrite = mat.opacity >= 0.999 && mat.userData.depthWrite !== false;
+}
 function appliquerMesures(v = {}) {
   Object.assign(mesures, v);
   const r = Math.max(mesures.epaisseur, 0.0005) / 2;
   for (const t of traits) t.scale.set(r, t.userData.longueur, r);
-  matCote.color.set(mesures.couleur);
+  teinter(matCote, mesures.couleur);
   const e = new THREE.Vector3(mesures.ecartementX ?? 0, mesures.ecartementY ?? 0, mesures.ecartementZ ?? 0);
   const propre = (f) => new THREE.Vector3(mesures[`${f}X`] ?? 0, mesures[`${f}Y`] ?? 0, mesures[`${f}Z`] ?? 0);
   for (const sg of sousCotes) sg.position.copy(sg.userData.decal).multiply(e).add(propre(sg.userData.famille));
@@ -381,18 +394,19 @@ function appliquerNiveaux() {
     n.repere.position.set(xc + v.ligneX, v.ligneY, v.ligneZ);
     n.plan.scale.set(L, h, 1);
     n.plan.position.set(0, h / 2, 0);
-    n.plan.material.color.set(v.couleurPlan);
-    n.plan.material.opacity = v.opacitePlan;
-    n.plan.visible = v.opacitePlan > 0.001;
+    n.plan.material.userData.depthWrite = false;
+    teinter(n.plan.material, v.couleurPlan, v.opacitePlan);
+    n.plan.visible = n.plan.material.opacity > 0.001;
     const ep = Math.max(+v.epaisseurTrait || 0.001, 0.001);
     n.ligne.scale.set(L, ep, ep);
     n.ligne.position.set(0, h, 0);
-    n.ligne.material.color.set(v.couleurTrait);
+    teinter(n.ligne.material, v.couleurTrait);
+    n.ligne.visible = n.ligne.material.opacity > 0.001;
     n.label.style.setProperty('--trait', v.couleurTrait);
     n.ancre.set(xc + v.ligneX - L / 2 + 0.05, h + v.ligneY, v.ligneZ);
     // cote de hauteur : X compté depuis le début du rang ; couleur et épaisseur des mesures si vides
     n.groupeCote.position.set(E.xMin + v.coteX, v.coteY, v.coteZ);
-    n.matCote.color.set(v.coteCouleur || mesures.couleur);
+    teinter(n.matCote, v.coteCouleur || mesures.couleur);
     const r = Math.max(+(v.coteEpaisseur ?? mesures.epaisseur) || mesures.epaisseur, 0.0005) / 2;
     for (const t of n.traitsCote) t.scale.set(r, t.userData.longueur, r);
     n.cote.pos.copy(n.groupeCote.position).add(new THREE.Vector3(0, h / 2, 0));

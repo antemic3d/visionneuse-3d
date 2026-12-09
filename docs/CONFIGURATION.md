@@ -117,6 +117,12 @@ dans l'autre selon la bascule.
 }
 ```
 
+Couleurs : toutes les couleurs de `rendu` acceptent `#RRGGBB` ou `#RRGGBBAA`, où les deux derniers
+chiffres donnent l'opacité (`#e6394680` = rouge à 50 %). Dans l'éditeur, chaque couleur a un champ
+hexadécimal (`#abc`, `#aabbcc` ou `#aabbccdd`, le `#` est facultatif) et un curseur d'opacité.
+Exception : les lumières n'ont pas d'opacité ; un code à 8 chiffres y est lu sur ses 6 premiers.
+Pour le rectangle d'un repère, l'opacité de la couleur se multiplie avec `opacitePlan`.
+
 HDRI disponibles :
 - `studio` ;
 - en 1K : `spruit` (prairie au lever du soleil), `quarry` (carrière) ;

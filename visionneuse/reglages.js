@@ -30,6 +30,12 @@ const CSS = `
 .reglages select,.reglages option{color:#000;background-color:#fff}
 .reglages select,.reglages input[type=text],.reglages input[type=number]{color:#000;font:inherit;padding:4px 6px;border:1px solid #cfd8cc;border-radius:6px;background:#fff;width:100%}
 .reglages input[type=color]{width:100%;height:28px;border:1px solid #cfd8cc;border-radius:6px;padding:0 2px;background:#fff}
+.reglages .couleur{display:grid;grid-template-columns:44px 1fr;gap:5px;align-items:center}
+.reglages .couleur input[type=color]{height:28px}
+.reglages .couleur input.hexa{font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums;text-transform:uppercase;padding:3px 6px;letter-spacing:.02em}
+.reglages .couleur input.hexa:focus{border-color:var(--rg);outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--rg) 25%,transparent)}
+.reglages .couleur .opacite{grid-column:1/-1;display:grid;grid-template-columns:44px 1fr 56px;gap:5px;align-items:center}
+.reglages .couleur .opacite small{font-size:11px;color:#000}
 .reglages details.sous{margin:4px 0;padding:2px 0 2px 8px;border-left:2px solid color-mix(in srgb,var(--rg) 35%,#fff)}
 .reglages details.sous summary{cursor:pointer;font-weight:600;color:#000;padding:3px 0}
 .reglages details.sous summary span{font-weight:400;color:#444}
@@ -220,6 +226,55 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   canvas.parentElement.append(el);
   const $ = (s) => el.querySelector(s);
   const etat = () => rendu.etat;
+
+  // ---- couleurs : sélecteur + code hexadécimal + opacité (stockée en #RRGGBBAA) ----
+  // Le sélecteur garde data-k / data-l ; le champ hexa et le curseur d'opacité le pilotent.
+  for (const c of el.querySelectorAll('input[type=color]')) {
+    const bloc = document.createElement('span');
+    bloc.className = 'couleur';
+    c.replaceWith(bloc);
+    const hex = Object.assign(document.createElement('input'), { type: 'text', className: 'hexa', spellcheck: false, maxLength: 9, placeholder: '#RRGGBB' });
+    hex.setAttribute('aria-label', 'Code hexadécimal');
+    bloc.append(c, hex);
+    if (c.dataset.k) {   // les lumières n'ont pas de transparence
+      const a = Object.assign(document.createElement('input'), { type: 'range', className: 'alpha', min: 0, max: 100, step: 1, value: 100 });
+      a.setAttribute('aria-label', 'Opacité');
+      const pc = Object.assign(document.createElement('input'), { type: 'text', className: 'saisie alpha-saisie', inputMode: 'numeric' });
+      pc.setAttribute('aria-label', 'Opacité en %');
+      const ligne = document.createElement('span');
+      ligne.className = 'opacite';
+      ligne.append(Object.assign(document.createElement('small'), { textContent: 'Opacité' }), a, pc);
+      bloc.append(ligne);
+    }
+  }
+  const hex2 = (n) => Math.round(n).toString(16).padStart(2, '0');
+  // valeur complète d'un sélecteur : #RRGGBB, suivi de AA si l'opacité est inférieure à 100 %
+  function valeurCouleur(c) {
+    const a = c.parentElement.querySelector('input.alpha');
+    const pc = a ? +a.value : 100;
+    if (pc >= 100) return c.value;
+    // octet exact saisi en hexa conservé tant que le curseur n'a pas bougé
+    const aa = c.dataset.aa && Math.round(parseInt(c.dataset.aa, 16) / 2.55) === pc ? c.dataset.aa : hex2(pc * 2.55);
+    return c.value + aa;
+  }
+  // affiche une valeur (#RGB, #RRGGBB ou #RRGGBBAA) dans le sélecteur, le champ hexa et l'opacité
+  function poserCouleur(c, v) {
+    const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(v ?? ''));
+    if (!m) return;
+    c.value = `#${m[1]}`.toLowerCase();
+    const a = c.parentElement.querySelector('input.alpha');
+    const pc = m[2] ? Math.round(parseInt(m[2], 16) / 2.55) : 100;
+    c.dataset.aa = m[2] ? m[2].toLowerCase() : '';
+    if (a) { a.value = pc; const s = a.parentElement.querySelector('.alpha-saisie'); if (document.activeElement !== s) s.value = `${pc} %`; }
+    const h = c.parentElement.querySelector('input.hexa');
+    if (document.activeElement !== h) h.value = (c.value + (a && pc < 100 ? (m[2] || hex2(pc * 2.55)) : '')).toUpperCase();
+  }
+  // lecture d'un code saisi : #abc, abc, #aabbcc, #aabbccdd (le # est facultatif)
+  function lireHexa(t) {
+    let h = String(t).trim().replace(/^#/, '');
+    if (/^[0-9a-f]{3,4}$/i.test(h)) h = [...h].map((x) => x + x).join('');
+    return /^([0-9a-f]{6}|[0-9a-f]{8})$/i.test(h) ? `#${h.toLowerCase()}` : null;
+  }
   let choisie = etat().lumieres[0]?.id ?? null;
 
   // ---- gizmo de déplacement et repères de lumières ----
@@ -277,6 +332,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         v = (cs.getPropertyValue('--accent').trim() || cs.getPropertyValue('--vert').trim() || '#156d42');
         if (!/^#[0-9a-f]{6}$/i.test(v)) v = '#156d42';
       }
+      if (i.type === 'color') { poserCouleur(i, v); continue; }
       i.value = v;
       if (i.type === 'range') afficher(i, v);
     }
@@ -304,7 +360,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     $('[data-spot]').hidden = l.type !== 'spot';
     for (const i of el.querySelectorAll('[data-l]')) {
       const v = l[i.dataset.l] ?? (i.dataset.l === 'angle' ? 35 : '');
-      if (i.type === 'checkbox') i.checked = !!v; else i.value = v;
+      if (i.type === 'checkbox') i.checked = !!v; else if (i.type === 'color') poserCouleur(i, v); else i.value = v;
       if (i.type === 'range') afficher(i, v);
     }
     for (const i of el.querySelectorAll('[data-p]')) i.value = l.position[+i.dataset.p].toFixed(2);
@@ -317,10 +373,16 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
 
   el.addEventListener('input', async (e) => {
     const i = e.target;
-    if (i.classList.contains('saisie')) return;   // saisie manuelle : appliquée à la validation (change)
+    if (i.classList.contains('saisie') || i.classList.contains('hexa')) return;   // saisies : appliquées à la validation (change)
+    if (i.classList.contains('alpha')) {   // opacité d'une couleur : on repasse par son sélecteur
+      i.parentElement.querySelector('.alpha-saisie').value = `${i.value} %`;
+      i.closest('.couleur').querySelector('input[type=color]').dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (i.type === 'color') poserCouleur(i, valeurCouleur(i));
     if (i.type === 'range') afficher(i, i.value);
     if (i.dataset.k) {
-      const v = (i.tagName === 'SELECT' || i.type === 'color') ? i.value : parseFloat(i.value);
+      const v = i.type === 'color' ? valeurCouleur(i) : i.tagName === 'SELECT' ? i.value : parseFloat(i.value);
       await rendu.appliquer(partiel(i.dataset.k, v));
       $('#rg-json').value = JSON.stringify({ rendu: rendu.exporter() }, null, 2);
       sauver();
@@ -349,6 +411,23 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   // saisie manuelle d'une valeur : Entrée ou sortie du champ ; bornée par le curseur
   el.addEventListener('change', (e) => {
     const s = e.target;
+    if (s.classList?.contains('hexa')) {   // code hexadécimal saisi
+      const c = s.closest('.couleur').querySelector('input[type=color]');
+      const v = lireHexa(s.value);
+      if (!v) { s.value = valeurCouleur(c).toUpperCase(); return; }
+      const a = s.closest('.couleur').querySelector('input.alpha');
+      poserCouleur(c, a ? v : v.slice(0, 7));
+      c.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (s.classList?.contains('alpha-saisie')) {   // opacité saisie en %
+      const a = s.parentElement.querySelector('input.alpha');
+      const v = parseFloat(String(s.value).replace(',', '.'));
+      if (!Number.isNaN(v)) a.value = Math.min(Math.max(Math.round(v), 0), 100);
+      s.value = `${a.value} %`;
+      a.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     if (!s.classList?.contains('saisie')) return;
     const r = s.parentElement.querySelector('input[type=range]');
     const v = parseFloat(String(s.value).replace(',', '.'));
@@ -357,7 +436,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     s.value = Number(r.value).toFixed(decimales(r));
     r.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList?.contains('saisie')) e.target.blur(); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.classList?.contains('saisie') || e.target.classList?.contains('hexa'))) e.target.blur(); });
 
   // ---- configuration complète (édition) ou JSON client (export appliqué) ----
   function construireConfig(pourClient) {

@@ -140,7 +140,7 @@ export class Rendu {
       }
       o.spec = spec;
       const L = o.light;
-      L.color.set(spec.couleur);
+      L.color.set(String(spec.couleur).slice(0, 7));   // une lumière n'a pas de transparence
       L.intensity = spec.intensite;
       L.position.set(...spec.position);
       L.castShadow = !!spec.ombre;
