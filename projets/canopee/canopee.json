@@ -459,7 +459,7 @@
       "ecartementX": 0,
       "ecartementY": 0,
       "longueurX": 0,
-      "longueurZ": -1,
+      "longueurZ": 0.37,
       "longueurEtiquetteX": 0,
       "largeurX": 0.075,
       "etiquetteFond": "#a45656",
