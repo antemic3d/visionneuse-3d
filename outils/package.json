@@ -1,0 +1,13 @@
+{
+  "name": "bienesis-outils",
+  "private": true,
+  "type": "module",
+  "description": "Optimisation des GLB du configurateur Bienesis",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5",
+    "@gltf-transform/extensions": "^4.5",
+    "@gltf-transform/functions": "^4.5",
+    "meshoptimizer": "^1.3",
+    "sharp": "^0.35"
+  }
+}

@@ -1,0 +1,7 @@
+/* Thème Bienesis — charte des slides « Visionneuse 3D » (vert #156d42).
+   Seules les variables sont redéfinies ; tout le reste vient du moteur. */
+:root {
+  --accent: #156d42;
+  --accent-texte: #ffffff;
+  --fond-scene: radial-gradient(120% 90% at 50% 0%, #eef3f4 0%, #e3eae6 55%, #d9e0d6 100%);
+}

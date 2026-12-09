@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exemple d'intégration en iframe</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #000; }
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+    .visionneuse { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 420px; border-radius: 16px; overflow: hidden; }
+    .visionneuse iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Canopée en 3D</h1>
+    <p>Page d'exemple : la visionneuse est intégrée avec une simple iframe. Les boutons ci-dessous la pilotent depuis la page.</p>
+
+    <!-- ① Copier ce bloc dans la page du site. Adapter le chemin de ?projet= -->
+    <div class="visionneuse">
+      <iframe id="vue3d" src="visionneuse/?projet=../projets/canopee/canopee.json&embed=1"
+              title="Visionneuse 3D Canopée" allow="fullscreen" loading="lazy"></iframe>
+    </div>
+
+    <!-- ② Facultatif : piloter la visionneuse depuis la page -->
+    <div class="actions">
+      <button data-msg='{"type":"deployer","valeur":true}'>Déployer</button>
+      <button data-msg='{"type":"deployer","valeur":false}'>Replier</button>
+      <button data-msg='{"type":"point","id":"ancrage"}'>Voir l'ancrage</button>
+      <button data-msg='{"type":"cotes","valeur":true}'>Afficher les dimensions</button>
+    </div>
+  </main>
+  <script>
+    const iframe = document.getElementById('vue3d');
+    document.querySelectorAll('[data-msg]').forEach((b) =>
+      b.addEventListener('click', () => iframe.contentWindow.postMessage(JSON.parse(b.dataset.msg), location.origin)));
+    window.addEventListener('message', (e) => {
+      if (e.origin === location.origin && e.data?.source === 'visionneuse') console.log('visionneuse :', e.data);
+    });
+  </script>
+</body>
+</html>

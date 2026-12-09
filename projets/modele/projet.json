@@ -1,0 +1,37 @@
+{
+  "$schema": "../../docs/config.schema.json",
+  "schema": "visionneuse-3d/1",
+  "modele": "modele.glb",
+  "theme": "theme.css",
+  "marque": {
+    "nomEntreprise": "Nom de l'entreprise",
+    "logo": "logo.png",
+    "nom": "Nom du produit",
+    "sousTitre": "Une phrase courte qui décrit le produit"
+  },
+  "reglagesAutorises": false,
+  "animation": {
+    "clip": "Scene",
+    "sens": "ouverture",
+    "etatInitial": "ferme",
+    "libelles": { "ferme": "Fermé", "ouvert": "Ouvert" }
+  },
+  "points": [
+    {
+      "id": "exemple",
+      "numero": 1,
+      "court": "Exemple",
+      "titre": "Titre du point clé",
+      "texte": "Deux ou trois phrases qui expliquent ce point au visiteur.",
+      "ancre": { "point": [0, 1, 0] },
+      "effets": [],
+      "vue": "generale",
+      "etat": "tous"
+    }
+  ],
+  "vues": {
+    "generale": { "libelle": "Vue générale", "position": [3, 2, 4], "cible": [0, 0.8, 0] }
+  },
+  "barreVues": ["generale"],
+  "vueInitiale": "generale"
+}

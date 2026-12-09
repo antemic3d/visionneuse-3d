@@ -1,0 +1,129 @@
+# Référence du fichier de configuration (`projet.json`)
+
+Le JSON décrit tout ce que la visionneuse affiche. Seul `modele` est obligatoire ; chaque
+bloc absent masque la fonction correspondante (pas de points clés : pas de barre en bas ;
+pas de cotes : pas de bouton Dimensions ; pas d'animation : pas de bascule).
+
+Ouvert dans VS Code, le fichier est vérifié pendant la saisie grâce à la ligne
+`"$schema": "../../docs/config.schema.json"`. Adapter ce chemin si le projet est déplacé.
+
+Unités : mètres. Repère : Y vers le haut, celui de la scène Blender exportée en glTF
+(X Blender = X, Z Blender = −Y three.js, Y Blender = Z three.js).
+
+## Fichiers et marque
+
+| Champ | Exemple | Rôle |
+| --- | --- | --- |
+| `modele` | `"canopee.glb"` | Modèle, relatif au JSON |
+| `theme` | `"theme.css"` | Feuille de style du projet, relative au JSON |
+| `marque.logo` | `"logo.png"` | Logo en haut à gauche et à l'écran de chargement |
+| `marque.nom` | `"Canopée"` | Nom du produit |
+| `marque.sousTitre` | `"Protection multi-aléas des vignes"` | Ligne sous le nom |
+| `marque.nomEntreprise` | `"Bienesis"` | Texte alternatif du logo |
+| `marque.titrePage` | `"Bienesis · Canopée"` | Titre de l'onglet |
+| `marque.aideGeste` | `false` | Masque « Glissez pour tourner… » |
+| `reglagesAutorises` | `false` | Bloque le panneau `#reglages` (toujours `false` chez le client) |
+
+## Thème (`theme.css`)
+
+Ne redéfinir que des variables :
+
+```css
+:root {
+  --accent: #156d42;        /* boutons actifs, repères, bascule */
+  --accent-texte: #ffffff;  /* texte posé sur l'accent */
+  --fond-scene: radial-gradient(120% 90% at 50% 0%, #eef3f4, #d9e0d6);
+  --police: "Ma police", "Helvetica Neue", Arial, sans-serif;  /* facultatif */
+}
+```
+
+Une police propre au client se déclare avec `@font-face` dans le même fichier, ses fichiers
+étant posés à côté.
+
+## Animation
+
+```json
+"animation": { "clip": "Scene", "sens": "fermeture", "etatInitial": "ferme",
+               "libelles": { "ferme": "Replié", "ouvert": "Déployé" }, "vitesse": 1 }
+```
+
+`sens` décrit ce que montre le clip du début à la fin : la visionneuse le joue dans un sens ou
+dans l'autre selon la bascule.
+
+## Points clés
+
+```json
+{
+  "id": "ancrage", "numero": 4, "court": "Ancrage",
+  "titre": "Ancrage réversible", "sousTitre": "", "texte": "…",
+  "ancre": { "point": [0.12, 0.02, 0.12] },
+  "effets": ["solCoupe", "surbrillance:ancrage"],
+  "vue": "ancrage", "etat": "tous"
+}
+```
+
+- `ancre` : soit `point` (coordonnées fixes), soit `noeud` (nom d'objet Blender) plus un
+  `decalage`, pour que le repère suive une pièce animée.
+- `effets` :
+  - `niveau:<id>` affiche un repère de hauteur ;
+  - `surbrillance:<rôle>` colore les pièces d'un rôle ;
+  - `vigneOpaque` rend la végétation opaque (elle est translucide sinon) ;
+  - `solCoupe` affiche le sol en coupe et les objets de `sousSol`.
+- `vue` : clé de `vues` vers laquelle la caméra se déplace.
+- `etat: "ouvert"` : le point n'apparaît qu'ouvert ; le choisir ouvre le produit.
+
+## Rôles, matériaux, masques
+
+- `roles` : nom de rôle → liste de noms d'objets Blender (exacts, ceux de l'Outliner). L'add-on
+  « Configurateur three.js » peut les poser directement dans le GLB : ils s'ajoutent à cette liste.
+- `materiaux` : par nom de matériau Blender, `couleur`, `metal`, `rugosite`, `decoupe`
+  (feuillage net) et `opaque` (ignorer la transparence de la texture).
+- `masques` : objets toujours cachés. `sousSol` : objets visibles seulement avec `solCoupe`.
+- `surbrillance` : rôle → couleur.
+
+## Hauteurs, cotes, vues
+
+- `niveaux` : chaque clé crée un bouton d'outil et un rectangle vertical entre le sol et
+  `hauteur`, sur l'`etendue` (en X) donnée.
+  Champs : `libelle`, `couleur`, `couleurTrait`, `opacite`, `libelleEnDessous`. Une cote de hauteur
+  (sol → niveau, en cm) s'affiche avec le repère, dans le style des mesures.
+- `cotes.ferme` / `cotes.ouvert` : liste de `{ "texte": "32 cm", "de": [x,y,z], "a": [x,y,z] }`.
+- `vues` : `{ "libelle", "position", "cible" }` ou `{ "libelle", "cibleNoeud", "decalage" }`.
+  `barreVues` donne la liste du menu Points de vue, `vueInitiale` la vue d'arrivée.
+
+## Rendu (produit par le panneau de réglages)
+
+```json
+"rendu": {
+  "toneMapping": "ACESFilmic", "exposition": 0.75, "saturation": 1.48, "contraste": 0.85, "luminosite": 0.97,
+  "nettete": 0.3, "grain": 0.04,
+  "vigne": { "opacite": 1 },
+  "points": { "fond": "#ffffff", "texte": "#000000", "bordure": null, "police": "Geist" },
+  "mesures": { "epaisseur": 0.006, "ecartementX": 0, "ecartementY": 0, "ecartementZ": 0, "couleur": "#1d1d1b", "opaciteVigne": 0.12,
+               "etiquetteFond": "#1d1d1b", "etiquetteTexte": "#ffffff", "etiquetteBordure": "#1d1d1b", "etiquettePolice": "Geist" },
+  "hdri": { "nom": "sunset", "intensite": 0.98, "rotation": 269, "fond": "ciel", "flou": 0.51 },
+  "lumieres": [ { "id": "soleil", "nom": "Soleil", "type": "soleil", "couleur": "#ffffff",
+                  "intensite": 1.6, "position": [-3, 6, 4], "ombre": true } ]
+}
+```
+
+HDRI disponibles :
+- `studio` ;
+- en 1K : `spruit` (prairie au lever du soleil), `quarry` (carrière) ;
+- en 512 px : `forest`, `park`, `sky`, `sunrise`, `dawn`, `sunset`.
+
+`nettete` (0 à 1) accentue les contours, `grain` (0 à 0.2) ajoute un grain d'image animé,
+comme les filtres de Sketchfab. À 0, ils sont désactivés et ne coûtent rien ; actifs, ils ajoutent
+une passe plein écran.
+
+`points` règle l'aspect des repères 3D et de leurs étiquettes (`fond`, `texte`, `bordure` ; `null` = couleur du thème ; `police`). Le point actif garde la couleur du thème.
+
+`vigne.opacite` est l'opacité de la végétation hors mesures (1 = opaque).
+
+`mesures` règle le mode Dimensions :
+- `epaisseur` des traits (en m, 0.006 = 6 mm) et leur `couleur` ;
+- `ecartementX`, `ecartementY`, `ecartementZ` (en m) : éloignent chaque cote du produit sur chaque axe perpendiculaire à son trait (négatif : la rapprochent) ;
+- `opaciteVigne`, l'opacité de la végétation tant que les cotes sont affichées ;
+- l'aspect des vignettes de cote : `etiquetteFond`, `etiquetteTexte`, `etiquetteBordure` et `etiquettePolice` (Geist, Helvetica, Arial, Georgia, Système, Mono).
+
+Types de lumière : `soleil`, `ponctuelle`, `spot` (avec `angle` en degrés).
