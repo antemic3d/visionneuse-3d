@@ -409,7 +409,7 @@
   "rendu": {
     "toneMapping": "ACESFilmic",
     "exposition": 0.75,
-    "saturation": 1.48,
+    "saturation": 0,
     "contraste": 0.85,
     "luminosite": 0.97,
     "nettete": 0,
@@ -507,9 +507,9 @@
         "couleur": "#ffffff",
         "intensite": 1.6,
         "position": [
-          0,
-          4.75,
-          1.55
+          -3,
+          6,
+          4
         ],
         "ombre": true
       },
@@ -606,12 +606,12 @@
       }
     },
     {
-      "id": "amb-mxg0yko8",
-      "nom": "AMBIANCE 1",
+      "id": "amb-mxgdhpkw",
+      "nom": "Noir et blanc",
       "rendu": {
         "toneMapping": "ACESFilmic",
         "exposition": 0.75,
-        "saturation": 1.48,
+        "saturation": 0,
         "contraste": 0.85,
         "luminosite": 0.97,
         "nettete": 0,
@@ -623,19 +623,76 @@
           "fond": "#ffffff",
           "texte": "#000000",
           "bordure": null,
-          "police": "Geist"
+          "police": "Geist",
+          "taille": 13
         },
         "mesures": {
           "epaisseur": 0.006,
           "ecartementX": 0,
-          "ecartementY": 0,
+          "ecartementY": -0.025,
           "ecartementZ": 0,
-          "opaciteVigne": 0.12,
-          "couleur": "#1d1d1b",
-          "etiquetteFond": "#1d1d1b",
+          "opaciteVigne": 0.04,
+          "couleur": "#ef4d4de3",
+          "etiquetteFond": "#ef4d4d",
           "etiquetteTexte": "#ffffff",
-          "etiquetteBordure": "#1d1d1b",
-          "etiquettePolice": "Geist"
+          "etiquetteBordure": "#ef4d4d",
+          "etiquettePolice": "Geist",
+          "longueurX": 0,
+          "longueurY": 0,
+          "longueurZ": -0.31,
+          "largeurX": -0.42,
+          "largeurY": 0,
+          "largeurZ": 0,
+          "hauteurX": 0.02,
+          "hauteurY": 0,
+          "hauteurZ": 0.06,
+          "longueurEtiquetteX": 0,
+          "longueurEtiquetteY": 0.13,
+          "longueurEtiquetteZ": 0,
+          "largeurEtiquetteX": -0.125,
+          "largeurEtiquetteY": 0.13,
+          "largeurEtiquetteZ": 0,
+          "hauteurEtiquetteX": 0.26,
+          "hauteurEtiquetteY": 0,
+          "hauteurEtiquetteZ": 0,
+          "etiquetteTaille": 12.5
+        },
+        "mesuresDeploye": {
+          "ecartementX": 0,
+          "ecartementY": 0,
+          "longueurX": 0,
+          "longueurZ": 0.28,
+          "longueurEtiquetteX": 0,
+          "largeurX": 0.075,
+          "etiquetteFond": "#a45656",
+          "etiquetteBordure": "#a45656"
+        },
+        "niveaux": {
+          "rognage": {
+            "coteCouleur": "#325912",
+            "libelleTexte": "#325912",
+            "libelleFond": "#ffffff",
+            "libelleBordure": "#325912",
+            "coteEtiquetteFond": "#325912",
+            "coteEtiquetteBordure": "#325912",
+            "coteEtiquetteTexte": "#ffffff",
+            "libelleX": 0,
+            "ligneX": -0.135,
+            "epaisseurTrait": 0.018,
+            "coteX": 0.06,
+            "coteEpaisseur": 0.008
+          },
+          "palissage": {
+            "libelleFond": "#ffffff",
+            "libelleTexte": "#584b8b",
+            "libelleBordure": "#ffffff00",
+            "coteCouleur": "#584b8b",
+            "coteEtiquetteFond": "#584b8b",
+            "coteEtiquetteTexte": "#ffffff",
+            "coteEtiquetteBordure": "#584b8b",
+            "couleurTrait": "#584b8b",
+            "couleurPlan": "#584b8b8c"
+          }
         },
         "hdri": {
           "nom": "sunset",
@@ -695,7 +752,7 @@
         0.114
       ]
     },
-    "bloquee": false
+    "bloquee": true
   },
   "apercu": "../canopee/apercu.jpg"
 }
