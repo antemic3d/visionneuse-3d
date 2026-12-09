@@ -167,7 +167,7 @@ toile. `vueMesures.deploye` (`{ vue, bloquee }`) donne une vue propre à la toil
 Une clé absente reprend la valeur de la config :
 - trait et rectangle : `couleurTrait`, `epaisseurTrait` (m), `longueur` (m), `ligneX/Y/Z` (décalage depuis le centre du rang, m), `couleurPlan`, `opacitePlan` ;
 - libellé du repère : `libelleX/Y/Z` (décalage, m), `libelleTaille` (px, 13 par défaut), `libelleFond`, `libelleTexte`, `libelleBordure`, `libellePolice` ;
-- cote de hauteur : `coteEtiquetteX/Y/Z` (position de sa vignette, m), `coteEtiquetteTaille` (px, `null` = taille des mesures), `coteEtiquetteFond`, `coteEtiquetteTexte`, `coteEtiquetteBordure`, `coteEtiquettePolice` (`null` = valeurs des mesures), `coteCouleur` et `coteEpaisseur` (`null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
+- cote de hauteur : `coteEtiquetteX/Y/Z` (position de sa vignette, m), `coteEtiquetteTaille` (px, 12.5), `coteEtiquetteFond`, `coteEtiquetteTexte`, `coteEtiquetteBordure`, `coteEtiquettePolice` : propres à chaque repère, indépendants des mesures (`null` explicite = reprendre la valeur des mesures), `coteCouleur` et `coteEpaisseur` (propres au repère ; `null` = ceux des mesures), `coteX` (depuis le début du rang, m), `coteY`, `coteZ`.
 
 ```json
 "niveaux": { "rognage": { "couleurTrait": "#7fa95a", "epaisseurTrait": 0.02, "ligneZ": 0.1, "coteX": 0.4, "coteZ": -0.3 } }

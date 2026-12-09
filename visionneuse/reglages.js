@@ -245,7 +245,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <label class="ligne">Police <select data-k="${k}.coteEtiquettePolice"><option>Geist</option><option>Helvetica</option><option>Arial</option><option>Georgia</option><option>Système</option><option>Mono</option></select></label>
         <div class="boutons"><button data-raz-niveau="${id}">Valeurs d'origine</button></div>
       </details>`; }).join('')}
-      <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Couleur, épaisseur, taille et couleurs de vignette de la cote suivent les mesures (toile repliée) tant qu'elles n'ont pas été modifiées.</p>
+      <p class="aide">Positions en mètres. Trait : décalage par rapport au centre du rang. Cote : X compté depuis le début du rang. Chaque repère a ses propres couleurs, épaisseur et vignettes, indépendantes des mesures et de l'autre repère.</p>
     </fieldset>` : ''}
     <fieldset><legend>Lumières</legend>
       <label class="ligne">Lumière <select id="rg-liste"></select></label>
@@ -461,16 +461,6 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     if (i.dataset.k) {
       const v = i.type === 'color' ? valeurCouleur(i) : i.tagName === 'SELECT' ? i.value : parseFloat(i.value);
       await rendu.appliquer(partiel(i.dataset.k, v));
-      // les cotes de repère non modifiées suivent la couleur, l'épaisseur et la taille des mesures : on rafraîchit leurs champs
-      if (/^mesures\.(couleur|epaisseur|etiquette(Taille|Fond|Texte|Bordure|Police))$/.test(i.dataset.k)) {
-        for (const id of niveauxIds) for (const [c, d] of [['coteCouleur', 'couleur'], ['coteEpaisseur', 'epaisseur'], ['coteEtiquetteTaille', 'etiquetteTaille'],
-          ['coteEtiquetteFond', 'etiquetteFond'], ['coteEtiquetteTexte', 'etiquetteTexte'], ['coteEtiquetteBordure', 'etiquetteBordure'], ['coteEtiquettePolice', 'etiquettePolice']]) {
-          if (etat().niveaux?.[id]?.[c] != null) continue;
-          const f = el.querySelector(`[data-k="niveaux.${id}.${c}"]`);
-          if (!f) continue;
-          if (f.type === 'color') poserCouleur(f, etat().mesures[d]); else if (f.tagName === 'SELECT') f.value = etat().mesures[d]; else { f.value = etat().mesures[d]; afficher(f, f.value); }
-        }
-      }
       $('#rg-json').value = JSON.stringify({ rendu: rendu.exporter() }, null, 2);
       sauver();
     } else if (i.dataset.l || i.dataset.p !== undefined) {

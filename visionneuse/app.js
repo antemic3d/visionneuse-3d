@@ -256,11 +256,12 @@ const DEFAUTS_NIVEAUX = Object.fromEntries(Object.entries(niveaux).map(([id], id
   return [id, {
     couleurPlan: n.couleur, opacitePlan: n.opacite ?? 0.3, couleurTrait: n.couleurTrait || n.couleur,
     epaisseurTrait: 0.014, longueur: +(E.xMax - E.xMin).toFixed(3), ligneX: 0, ligneY: 0, ligneZ: 0,
-    coteCouleur: null, coteEpaisseur: null, coteX: +(0.3 + idx * 0.22).toFixed(3), coteY: 0, coteZ: 0,
+    coteCouleur: '#1d1d1b', coteEpaisseur: 0.006, coteX: +(0.3 + idx * 0.22).toFixed(3), coteY: 0, coteZ: 0,
     libelleX: 0, libelleY: 0, libelleZ: 0, libelleTaille: 13,
     libelleFond: '#ffffff', libelleTexte: '#1d1d1b', libelleBordure: '#ffffff00', libellePolice: 'Geist',
-    coteEtiquetteFond: null, coteEtiquetteTexte: null, coteEtiquetteBordure: null, coteEtiquettePolice: null,
-    coteEtiquetteX: 0, coteEtiquetteY: 0, coteEtiquetteZ: 0, coteEtiquetteTaille: null,
+    // vignette en cm : réglages propres au repère, indépendants des mesures (null explicite = suivre les mesures)
+    coteEtiquetteFond: '#1d1d1b', coteEtiquetteTexte: '#ffffff', coteEtiquetteBordure: '#1d1d1b', coteEtiquettePolice: 'Geist',
+    coteEtiquetteX: 0, coteEtiquetteY: 0, coteEtiquetteZ: 0, coteEtiquetteTaille: 12.5,
   }];
 }));
 
@@ -416,7 +417,7 @@ function appliquerNiveaux() {
   const reglages = rendu.etat.niveaux ?? {};
   for (const [id, n] of Object.entries(niveaux)) {
     const v = { ...DEFAUTS_NIVEAUX[id] };
-    for (const [k, x] of Object.entries(reglages[id] ?? {})) if (x !== null && x !== undefined && x !== '') v[k] = x;
+    for (const [k, x] of Object.entries(reglages[id] ?? {})) if (x !== undefined && x !== '') v[k] = x;
     const L = Math.max(+v.longueur || 0.01, 0.01), h = n.hauteur, xc = (E.xMin + E.xMax) / 2;
     // repère (rectangle + trait + libellé) : centré sur le rang, puis décalé
     n.repere.position.set(xc + v.ligneX, v.ligneY, v.ligneZ);
