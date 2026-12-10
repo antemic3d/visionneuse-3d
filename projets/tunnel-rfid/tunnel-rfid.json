@@ -251,7 +251,7 @@
     "roulettes"
   ],
   "vueInitiale": "generale",
-  "version": "13",
+  "version": "14",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",

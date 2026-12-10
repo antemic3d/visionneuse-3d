@@ -65,7 +65,8 @@ if (config.apercu) {
   document.title = m.titrePage || [m.nom, 'Visionneuse 3D'].filter(Boolean).join(' — ');
   const logo = $('#marque-logo');
   if (m.logo) { logo.src = relatif(m.logo); logo.alt = m.nomEntreprise || ''; $('#chargement-logo').src = logo.src; }
-  else { logo.remove(); $('.separateur')?.remove(); $('#chargement-logo')?.remove(); }
+  else { logo.hidden = true; $('.separateur')?.setAttribute('hidden', ''); $('#chargement-logo')?.setAttribute('hidden', ''); }   // masqués : l'éditeur peut en ajouter un
+  if (+m.tailleLogo) logo.style.height = `${+m.tailleLogo}px`;   // hauteur du logo du bandeau, en px
   $('#marque-nom').textContent = m.nom || '';
   $('#marque-sous-titre').textContent = m.sousTitre || '';
   if (!m.logo && !m.nom) $('.marque').hidden = true;

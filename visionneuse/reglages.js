@@ -37,6 +37,8 @@ const CSS = `
 .reglages .couleur .opacite{grid-column:1/-1;display:grid;grid-template-columns:44px 1fr 56px;gap:5px;align-items:center}
 .reglages .couleur .opacite small{font-size:11px;color:#000}
 .reglages .vue-mesure{margin:2px 0 6px;padding-left:8px;border-left:2px solid color-mix(in srgb,var(--rg) 35%,#fff)}
+.reglages .rg-logo-apercu{display:flex;align-items:center;justify-content:center;min-height:54px;margin:2px 0 6px;border:1px dashed #cfd8cc;border-radius:8px;background:#fafaf7}
+.reglages .rg-logo-apercu img{max-height:46px;max-width:100%}
 .reglages .segment-toile{display:flex;align-items:center;gap:4px;margin:2px 0 4px}
 .reglages .segment-toile span{font-size:12px;color:#000;margin-right:6px}
 .reglages .segment-toile button{flex:1}
@@ -94,6 +96,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       }
     }
     if (b?.vueMesures) config.vueMesures = b.vueMesures;
+    if (b?.marque && typeof b.marque === 'object') config.marque = { ...(config.marque ?? {}), ...b.marque };   // appliqué au bandeau plus bas
     // caméras modifiées dans l'éditeur : reprises seulement si le brouillon vient de la même version du projet
     // (une version plus récente du JSON peut avoir changé le sens des champs)
     if (b?.vues && typeof b.vues === 'object' && (b.version ?? null) === (config.version ?? null)) {
@@ -119,7 +122,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   const sauver = (avecHisto = true) => {
     try {
-      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null, version: config.version ?? null, basePoints }));
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null, version: config.version ?? null, basePoints, marque: config.marque ?? null }));
     } catch { /* */ }
     if (avecHisto) memoriser();
   };
@@ -137,6 +140,15 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <button id="rg-annuler" title="Annuler (Ctrl+Z)" disabled>↶ Annuler</button>
       <button id="rg-retablir" title="Rétablir (Ctrl+Y)" disabled>↷ Rétablir</button>
     </div>
+    <fieldset id="rg-marque"><legend>Bandeau : logo et texte</legend>
+      <div class="rg-logo-apercu"><img id="rg-logo-img" alt=""></div>
+      <div class="boutons"><button id="rg-logo-choisir" class="principal">Changer le logo…</button><button id="rg-logo-retirer">Retirer</button></div>
+      <input type="file" id="rg-logo-fichier" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden>
+      <label>Taille du logo (px) <input type="range" id="rg-logo-taille" min="12" max="120" step="1"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
+      <label class="ligne">Texte principal <input type="text" id="rg-marque-nom"></label>
+      <label class="ligne">Sous-titre <input type="text" id="rg-marque-sous-titre"></label>
+      <p class="aide">Le logo choisi est enregistré dans la configuration (image intégrée) : il suit la publication et le téléchargement.</p>
+    </fieldset>
     <fieldset><legend>Ambiances</legend>
       <label class="ligne">Ambiance <select id="rg-variantes"></select></label>
       <label class="ligne">Nom <input type="text" id="rg-v-renom" placeholder="Nom de l'ambiance" aria-label="Renommer l'ambiance choisie"></label>
@@ -570,7 +582,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (ex.modele) complet.modele = ex.modele;
       if (ex.theme) complet.theme = ex.theme;
       if (ex.module) complet.module = ex.module;
-      if (ex.logo) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
+      if (ex.logo && !String(complet.marque?.logo ?? '').startsWith('data:')) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
       if (ex.apercu && complet.apercu) complet.apercu = ex.apercu;
       if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;
       delete complet.export; delete complet.publication;
@@ -1299,6 +1311,51 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       });
       zone.append(d);
     }
+  }
+
+  // ---- bandeau : logo (image intégrée en data:), taille, textes ----
+  {
+    config.marque ??= {};
+    const M = config.marque;
+    const logoDom = document.querySelector('#marque-logo'), sep = document.querySelector('.marque .separateur');
+    const relatifAuJson = (c) => (c && !String(c).startsWith('data:') && V?.configUrl ? new URL(c, V.configUrl).href : c);
+    function appliquerMarque() {
+      const src = relatifAuJson(M.logo);
+      $('#rg-logo-img').src = src || '';
+      if (logoDom) {
+        if (src) { logoDom.src = src; logoDom.hidden = false; sep?.removeAttribute('hidden'); } else { logoDom.hidden = true; sep?.setAttribute('hidden', ''); }
+        if (+M.tailleLogo) logoDom.style.height = `${+M.tailleLogo}px`; else logoDom.style.removeProperty('height');
+      }
+      const ch = document.querySelector('#chargement-logo'); if (ch && src) ch.src = src;
+      document.querySelector('#marque-nom').textContent = M.nom ?? '';
+      document.querySelector('#marque-sous-titre').textContent = M.sousTitre ?? '';
+      document.querySelector('.marque').hidden = !src && !M.nom;
+    }
+    const taille = $('#rg-logo-taille');
+    const tailleActuelle = () => +M.tailleLogo || Math.round(logoDom?.getBoundingClientRect().height || 34);
+    taille.value = tailleActuelle(); afficher(taille, taille.value);
+    taille.addEventListener('input', () => { M.tailleLogo = +taille.value; appliquerMarque(); sauver(); });
+    $('#rg-marque-nom').value = M.nom ?? '';
+    $('#rg-marque-sous-titre').value = M.sousTitre ?? '';
+    $('#rg-marque-nom').addEventListener('input', (e) => { M.nom = e.target.value; appliquerMarque(); sauver(); });
+    $('#rg-marque-sous-titre').addEventListener('input', (e) => { M.sousTitre = e.target.value; appliquerMarque(); sauver(); });
+    $('#rg-logo-choisir').addEventListener('click', () => $('#rg-logo-fichier').click());
+    $('#rg-logo-retirer').addEventListener('click', () => { M.logo = ''; appliquerMarque(); sauver(); });
+    $('#rg-logo-fichier').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const lire = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+      let url = await lire(f);
+      if (f.type !== 'image/svg+xml') {   // image matricielle : réduite à 600 px de haut au plus, en PNG
+        const img = new Image(); img.src = url; await img.decode();
+        const k = Math.min(1, 600 / img.naturalHeight), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        url = c.toDataURL('image/png');
+      }
+      M.logo = url; appliquerMarque(); sauver();
+      e.target.value = '';
+    });
+    appliquerMarque();
   }
 
   remplir();
