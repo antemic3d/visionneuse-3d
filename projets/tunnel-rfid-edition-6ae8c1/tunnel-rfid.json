@@ -170,7 +170,8 @@
         0,
         0.85,
         0
-      ]
+      ],
+      "opacitePanneaux": 1
     },
     "lecture": {
       "libelle": "Lecture (coupe)",
@@ -185,7 +186,8 @@
         -0.15
       ],
       "bloquee": false,
-      "opacitePanneaux": 0.12
+      "opacitePanneaux": 1,
+      "opaciteCoteCamera": 0.12
     },
     "entree": {
       "libelle": "Entrée",
@@ -275,7 +277,7 @@
     "client": "projets/tunnel-rfid/tunnel-rfid.json",
     "edition": "projets/tunnel-rfid-edition-6ae8c1/tunnel-rfid.json"
   },
-  "version": "8",
+  "version": "9",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",
@@ -284,13 +286,14 @@
       "max": 1,
       "pas": 0.01,
       "defaut": 1,
-      "aide": "Transparence des panneaux et caches du tunnel quand ce point est ouvert (1 = opaques, 0 = invisibles)."
+      "heriteDe": "vues.generale.opacitePanneaux",
+      "aide": "Panneaux et caches du tunnel quand ce point est ouvert (1 = opaques, 0 = invisibles). Modifier la valeur ouvre le point pour voir l'effet ; sans réglage, le point reprend l'opacité de la vue standard."
     }
   ],
   "vuesEditables": [
     {
-      "id": "lecture",
-      "libelle": "Caméra de la lecture",
+      "id": "generale",
+      "libelle": "Vue standard",
       "champs": [
         {
           "cle": "opacitePanneaux",
@@ -298,7 +301,29 @@
           "min": 0,
           "max": 1,
           "pas": 0.01,
+          "defaut": 1
+        }
+      ]
+    },
+    {
+      "id": "lecture",
+      "libelle": "Caméra de la lecture",
+      "champs": [
+        {
+          "cle": "opaciteCoteCamera",
+          "libelle": "Opacité côté caméra",
+          "min": 0,
+          "max": 1,
+          "pas": 0.01,
           "defaut": 0.12
+        },
+        {
+          "cle": "opacitePanneaux",
+          "libelle": "Opacité des autres panneaux",
+          "min": 0,
+          "max": 1,
+          "pas": 0.01,
+          "defaut": 1
         }
       ]
     }

@@ -80,7 +80,11 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       config.points = b.points; window.visionneuse?.construirePoints?.();
     }
     if (b?.vueMesures) config.vueMesures = b.vueMesures;
-    if (b?.vues && typeof b.vues === 'object') config.vues = { ...(config.vues ?? {}), ...b.vues };   // caméras modifiées dans l'éditeur
+    // caméras modifiées dans l'éditeur : reprises seulement si le brouillon vient de la même version du projet
+    // (une version plus récente du JSON peut avoir changé le sens des champs)
+    if (b?.vues && typeof b.vues === 'object' && (b.version ?? null) === (config.version ?? null)) {
+      for (const [id, vue] of Object.entries(b.vues)) config.vues[id] = { ...(config.vues?.[id] ?? {}), ...vue };
+    }
   } catch { /* stockage indisponible */ }
 
   // historique : chaque modification validée est mémorisée (Annuler / Rétablir, Ctrl+Z / Ctrl+Y)
@@ -100,7 +104,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   const sauver = (avecHisto = true) => {
     try {
-      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null }));
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null, version: config.version ?? null }));
     } catch { /* */ }
     if (avecHisto) memoriser();
   };
@@ -178,7 +182,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     </fieldset>
     <fieldset id="rg-cameras" hidden><legend>Caméras du projet</legend>
       <div id="rg-cameras-liste"></div>
-      <p class="aide">Cadre la vue à la souris (clic droit pour déplacer le pivot), puis « Utiliser la vue actuelle ». Figée : le visiteur ne peut ni tourner ni zoomer pendant cette séquence.</p>
+      <p class="aide">Cadre la vue à la souris (clic droit pour déplacer le pivot), puis « Utiliser la vue actuelle ». Aperçu : y emmène la caméra. Figer : le visiteur ne peut ni tourner ni zoomer sur cette vue.</p>
       <div class="statut" id="rg-cameras-statut"></div>
     </fieldset>
     <fieldset><legend>Points d'intérêt : apparence</legend>
@@ -944,7 +948,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     const zone = $('#rg-pt-champs');
     zone.innerHTML = '';
     for (const c of config.champsPoints ?? []) {
-      const val = p[c.cle] ?? c.defaut ?? '';
+      const herite = c.heriteDe ? c.heriteDe.split('.').reduce((o, k) => o?.[k], config) : undefined;
+      const val = p[c.cle] ?? herite ?? c.defaut ?? '';
       const lab = document.createElement('label');   // même présentation que les curseurs du rendu
       lab.innerHTML = `<span></span> <input type="range" data-pt-num="${c.cle}" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.pas ?? 0.01}"><input type="text" class="saisie" inputmode="decimal" data-pt-num="${c.cle}" aria-label="Valeur">`;
       lab.firstChild.textContent = c.libelle ?? c.cle;
@@ -1062,6 +1067,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (!Number.isFinite(n)) return;
       const v = Math.min(c?.max ?? Infinity, Math.max(c?.min ?? -Infinity, n));
       p[i.dataset.ptNum] = v;
+      if (V?.etat?.point !== p.id) V?.activerPoint?.(p.id);
       for (const j of el.querySelectorAll(`[data-pt-num="${i.dataset.ptNum}"]`)) if (j !== i) j.value = v;
       sauver();
       return;
@@ -1203,6 +1209,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       cacher(el.querySelector('[data-pt="etat"]')?.closest('label'));
       for (const a of el.querySelectorAll('#rg-mesures .aide')) if (/toile/i.test(a.textContent)) a.textContent = 'En quittant le mode Mesure, la caméra revient sur la vue d\'avant ; la durée règle ce mouvement.';
     }
+    const aEffets = Object.keys(config.roles ?? {}).length || Object.keys(V?.niveaux ?? {}).length || (config.sousSol ?? []).length;
+    if (!aEffets) { cacher(el.querySelector('[data-pt="effets"]')?.closest('label')); cacher($('#rg-pt-effets')); }
     if (!aVigne) {
       cacher(el.querySelector('[data-k="vigne.opacite"]')?.closest('fieldset'));
       cacher(el.querySelector('[data-k="mesures.opaciteVigne"]')?.closest('label'));
@@ -1242,6 +1250,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         const val = Math.min(ch.max ?? Infinity, Math.max(ch.min ?? -Infinity, n));
         config.vues ??= {};
         config.vues[c.id] = { ...(config.vues[c.id] ?? {}), [cle]: val };
+        if (c.id === config.vueInitiale && V?.etat?.point) V?.activerPoint?.(null);   // la vue standard se voit sans point ouvert
         for (const j of d.querySelectorAll(`[data-cam-num="${cle}"]`)) if (j !== i) j.value = val;
         sauver();
       });

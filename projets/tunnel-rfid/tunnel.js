@@ -433,22 +433,34 @@ export async function demarrer(v) {
       }
     }
   }
+  // Opacité des panneaux : vue standard (vues.<vueInitiale>.opacitePanneaux), point ouvert (points[i].opacitePanneaux,
+  // sinon la vue standard), lecture (vues.lecture.opaciteCoteCamera pour la paroi côté caméra, vues.lecture.opacitePanneaux
+  // pour les autres panneaux). Toutes réglables dans l'éditeur.
+  const nombre = (x) => (x !== undefined && x !== null && x !== '' && Number.isFinite(+x) ? clamp(+x, 0, 1) : undefined);
+  const opac = { autres: 1, cote: 1 };
   function majOpacites(dt) {
+    const standard = nombre(config.vues?.[config.vueInitiale]?.opacitePanneaux) ?? 1;
     const p = v.etat.point ? config.points.find((x) => x.id === v.etat.point) : null;
-    const op = p?.opacitePanneaux ?? p?.opaciteCarcasse;   // ancien nom accepté
-    carcasse.cible = op !== undefined && op !== null && op !== '' && Number.isFinite(+op) ? clamp(+op, 0, 1) : 1;
+    let cibleAutres, cibleCote;
+    if (coupe.cible) {   // lecture en cours
+      const L = config.vues?.lecture ?? {};
+      cibleAutres = nombre(L.opacitePanneaux) ?? standard;
+      cibleCote = nombre(L.opaciteCoteCamera) ?? nombre(T.coupe?.opacite) ?? 0.12;
+    } else {
+      cibleAutres = cibleCote = (p ? nombre(p.opacitePanneaux ?? p.opaciteCarcasse) : undefined) ?? standard;
+    }
     const k = Math.min(1, dt * 4);
-    coupe.valeur += (coupe.cible - coupe.valeur) * k;
-    carcasse.valeur += (carcasse.cible - carcasse.valeur) * k;
-    const opLecture = config.vues?.lecture?.opacitePanneaux ?? T.coupe?.opacite ?? 0.12;   // réglable : Caméras du projet
-    const opCoupe = 1 - coupe.valeur * (1 - clamp(+opLecture, 0, 1));
+    opac.autres += (cibleAutres - opac.autres) * k;
+    opac.cote += (cibleCote - opac.cote) * k;
     for (const e of carcasse.mats) {
-      const op = Math.min(carcasse.valeur, e.cote ? opCoupe : 1);
+      const op = e.cote ? opac.cote : opac.autres;
       const tr = op < 0.995 || e.transparentInit;
       if (e.mat.transparent !== tr) { e.mat.transparent = tr; e.mat.depthWrite = !tr; e.mat.needsUpdate = true; }
       e.mat.opacity = op;
+      e.mat.visible = op > 0.004;
     }
   }
+
 
   // ------------------------------------------------------------------------------------------------
   // 10. Cotes du tunnel (outil « Dimensions » du moteur)
