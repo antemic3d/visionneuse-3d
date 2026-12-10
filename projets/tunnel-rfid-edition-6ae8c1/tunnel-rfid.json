@@ -276,7 +276,7 @@
     "client": "projets/tunnel-rfid/tunnel-rfid.json",
     "edition": "projets/tunnel-rfid-edition-6ae8c1/tunnel-rfid.json"
   },
-  "version": "11",
+  "version": "12",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",

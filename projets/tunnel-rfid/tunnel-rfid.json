@@ -263,7 +263,7 @@
     "coffret"
   ],
   "vueInitiale": "generale",
-  "version": "11",
+  "version": "12",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",

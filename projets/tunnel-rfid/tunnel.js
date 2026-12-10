@@ -44,7 +44,7 @@ export async function demarrer(v) {
   const { dessinerEcran, epcDemo, ECRAN_L, ECRAN_H } = await import(`./ecran.js${new URL(import.meta.url).search}`);
   const { THREE, stage, scene, camera, controls, calque, config, parNom } = v;
   const T = config.tunnel ?? {};
-  const limites = { L: [0.10, 1.99], W: [0.10, 2.21], H: [0.05, 0.874], ...(T.limites ?? {}) };
+  const limites = { L: [0.10, 1.00], W: [0.10, 1.10], H: [0.05, 0.44], ...(T.limites ?? {}) };
   const contenant = { ...CARTON0, ...(T.contenant ?? {}) };
   const vitesse = T.vitesse ?? 0.35;
 
@@ -435,50 +435,68 @@ export async function demarrer(v) {
     }
   }
   // Logo des panneaux (matériau tunnel.logo.materiau) : ses coordonnées de texture sont recalculées à chaque taille pour
-  // que le logo garde ses dimensions réelles, centré sur le panneau (sinon il s'étire avec la paroi).
+  // que le logo garde ses dimensions réelles, centré sur sa face (sinon il s'étire avec la paroi). Les triangles sont
+  // regroupés par orientation (face +X, −X, dessus…) et chaque face reçoit son propre ajustement affine u, v = f(a, b),
+  // (a, b) = les deux axes du plan de la face, calculé sur la géométrie d'origine.
   const logos = [];
   {
     const nomMat = T.logo?.materiau ?? 'tunnel noir et blanc';
+    const AXES = [[2, 1], [0, 2], [0, 1]];   // axe dominant de la normale x, y, z → axes du plan
     scene.traverse((m) => {
       if (!m.isMesh || ![].concat(m.material).some((x) => x.name === nomMat)) return;
       const o = deformables.find((x) => x.mesh === m); if (!o) return;
       const uvAt = m.geometry.attributes.uv; if (!uvAt) return;
-      const idx = m.geometry.index ? [...new Set(m.geometry.index.array)] : [...Array(uvAt.count).keys()];
-      if (idx.length < 3) return;
-      // ajustement affine u, v = f(z, y) sur la géométrie d'origine (moindres carrés)
-      const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], bu = [0, 0, 0], bv = [0, 0, 0];
-      let zmin = Infinity, zmax = -Infinity, ymin = Infinity, ymax = -Infinity;
-      for (const i of idx) {
-        const z = o.monde[i * 3 + 2], y = o.monde[i * 3 + 1], r = [z, y, 1];
-        zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
-        for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) S[a][b] += r[a] * r[b]; bu[a] += r[a] * uvAt.getX(i); bv[a] += r[a] * uvAt.getY(i); }
+      const index = m.geometry.index ? m.geometry.index.array : [...Array(uvAt.count).keys()];
+      const P = (i) => new THREE.Vector3(o.monde[i * 3], o.monde[i * 3 + 1], o.monde[i * 3 + 2]);
+      const faces = new Map();   // clé d'orientation → Set de sommets
+      for (let t = 0; t < index.length; t += 3) {
+        const [i0, i1, i2] = [index[t], index[t + 1], index[t + 2]];
+        const n = P(i1).sub(P(i0)).cross(P(i2).sub(P(i0)));
+        if (n.lengthSq() < 1e-14) continue;
+        const ax = [0, 1, 2].reduce((m2, k) => (Math.abs(n.getComponent(k)) > Math.abs(n.getComponent(m2)) ? k : m2), 0);
+        const cle = `${ax}${Math.sign(n.getComponent(ax))}`;
+        if (!faces.has(cle)) faces.set(cle, { ax, ids: new Set() });
+        for (const i of [i0, i1, i2]) faces.get(cle).ids.add(i);
       }
-      const M = new THREE.Matrix3().set(...S[0], ...S[1], ...S[2]);
-      if (Math.abs(M.determinant()) < 1e-12) return;   // pas un panneau plan dans (z, y)
-      M.invert();
-      const cu = new THREE.Vector3(...bu).applyMatrix3(M), cv = new THREE.Vector3(...bv).applyMatrix3(M);
-      m.geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvAt.count * 2), 2));
+      const groupes = [];
+      for (const { ax, ids } of faces.values()) {
+        const [ka, kb] = AXES[ax];
+        const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], bu = [0, 0, 0], bv = [0, 0, 0];
+        let amin = Infinity, amax = -Infinity, bmin = Infinity, bmax = -Infinity;
+        for (const i of ids) {
+          const A = o.monde[i * 3 + ka], B = o.monde[i * 3 + kb], r = [A, B, 1];
+          amin = Math.min(amin, A); amax = Math.max(amax, A); bmin = Math.min(bmin, B); bmax = Math.max(bmax, B);
+          for (let x = 0; x < 3; x++) { for (let y = 0; y < 3; y++) S[x][y] += r[x] * r[y]; bu[x] += r[x] * uvAt.getX(i); bv[x] += r[x] * uvAt.getY(i); }
+        }
+        const M = new THREE.Matrix3().set(...S[0], ...S[1], ...S[2]);
+        if (ids.size < 3 || Math.abs(M.determinant()) < 1e-14) continue;   // face trop petite (tranche) : UV inchangés
+        M.invert();
+        groupes.push({ ka, kb, ids: [...ids], cu: new THREE.Vector3(...bu).applyMatrix3(M), cv: new THREE.Vector3(...bv).applyMatrix3(M), c0: [(amin + amax) / 2, (bmin + bmax) / 2] });
+      }
+      if (!groupes.length) return;
+      const uvF = new Float32Array(uvAt.count * 2);
+      for (let i = 0; i < uvAt.count; i++) { uvF[i * 2] = uvAt.getX(i); uvF[i * 2 + 1] = uvAt.getY(i); }
+      m.geometry.setAttribute('uv', new THREE.BufferAttribute(uvF, 2));
       for (const mat of [].concat(m.material)) if (mat.name === nomMat && mat.map) {
         mat.map.wrapS = mat.map.wrapT = THREE.ClampToEdgeWrapping; mat.map.needsUpdate = true;
       }
-      logos.push({ m, o, cu, cv, c0: [(zmin + zmax) / 2, (ymin + ymax) / 2], idx });
+      logos.push({ m, groupes });
     });
   }
   function majLogos() {
+    const w = new THREE.Vector3();
     for (const L of logos) {
       const pos = L.m.geometry.attributes.position, uv = L.m.geometry.attributes.uv;
-      const w = new THREE.Vector3();
-      let zmin = Infinity, zmax = -Infinity, ymin = Infinity, ymax = -Infinity;
-      const monde = new Float32Array(pos.count * 2);
-      for (let i = 0; i < pos.count; i++) {
-        w.fromBufferAttribute(pos, i).applyMatrix4(L.m.matrixWorld);
-        monde[i * 2] = w.z; monde[i * 2 + 1] = w.y;
-      }
-      for (const i of L.idx) { const z = monde[i * 2], y = monde[i * 2 + 1]; zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
-      const dz = L.c0[0] - (zmin + zmax) / 2, dy = L.c0[1] - (ymin + ymax) / 2;
-      for (let i = 0; i < pos.count; i++) {
-        const z = monde[i * 2] + dz, y = monde[i * 2 + 1] + dy;
-        uv.setXY(i, L.cu.x * z + L.cu.y * y + L.cu.z, L.cv.x * z + L.cv.y * y + L.cv.z);
+      const monde = (i) => w.fromBufferAttribute(pos, i).applyMatrix4(L.m.matrixWorld);
+      for (const g of L.groupes) {
+        let amin = Infinity, amax = -Infinity, bmin = Infinity, bmax = -Infinity;
+        const ab = g.ids.map((i) => { monde(i); const A = w.getComponent(g.ka), B = w.getComponent(g.kb);
+          amin = Math.min(amin, A); amax = Math.max(amax, A); bmin = Math.min(bmin, B); bmax = Math.max(bmax, B); return [A, B]; });
+        const da = g.c0[0] - (amin + amax) / 2, db = g.c0[1] - (bmin + bmax) / 2;
+        g.ids.forEach((i, n) => {
+          const A = ab[n][0] + da, B = ab[n][1] + db;
+          uv.setXY(i, g.cu.x * A + g.cu.y * B + g.cu.z, g.cv.x * A + g.cv.y * B + g.cv.z);
+        });
       }
       uv.needsUpdate = true;
     }
