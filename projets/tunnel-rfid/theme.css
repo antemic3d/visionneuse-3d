@@ -33,12 +33,12 @@
 
 /* Incrustation de l'écran pendant la lecture */
 .tunnel-ecran { position: absolute; left: var(--marge); bottom: calc(var(--marge) + 74px); z-index: 5; margin: 0;
-  width: min(360px, 34vw); padding: 8px 8px 9px; border-radius: 16px; opacity: 0; transform: translateY(10px);
+  width: min(540px, 51vw); padding: 8px 8px 9px; border-radius: 16px; opacity: 0; transform: translateY(10px);
   pointer-events: none; transition: opacity .35s, transform .35s; }
 .tunnel-ecran.visible { opacity: 1; transform: none; }
 .tunnel-ecran canvas { display: block; width: 100%; height: auto; border-radius: 9px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
 .tunnel-ecran figcaption { font-size: 11px; font-weight: 600; color: #5d6168; margin: 0 2px 6px; }
 .scene:has(.fiche:not([hidden])) .tunnel-ecran { display: none; }
 @media (max-width: 720px) {
-  .tunnel-ecran { top: calc(var(--marge) + 48px); bottom: auto; width: 58vw; }
+  .tunnel-ecran { top: calc(var(--marge) + 48px); bottom: auto; width: 87vw; }
 }
