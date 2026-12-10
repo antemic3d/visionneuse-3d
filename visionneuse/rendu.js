@@ -23,7 +23,7 @@ export const TONE_MAPPINGS = { AgX: THREE.AgXToneMapping, ACESFilmic: THREE.ACES
 
 // Ce qu'une ambiance change : colorimétrie, environnement et lumières. Le reste (mesures, repères,
 // points d'intérêt, vigne) est commun à toutes les ambiances.
-export const CLES_AMBIANCE = ['toneMapping', 'exposition', 'saturation', 'contraste', 'luminosite', 'nettete', 'grain', 'hdri', 'lumieres'];
+export const CLES_AMBIANCE = ['toneMapping', 'exposition', 'saturation', 'contraste', 'luminosite', 'nettete', 'grain', 'hdri', 'couleurFond', 'lumieres'];
 export const partAmbiance = (r) => Object.fromEntries(CLES_AMBIANCE.filter((k) => r?.[k] !== undefined).map((k) => [k, structuredClone(r[k])]));
 export const partCommune = (r) => Object.fromEntries(Object.entries(r ?? {}).filter(([k]) => !CLES_AMBIANCE.includes(k)).map(([k, v]) => [k, structuredClone(v)]));
 // Couleurs des mesures communes aux deux états de la toile (seules les positions et vues diffèrent)
@@ -52,6 +52,8 @@ export const RENDU_DEFAUT = {
   // repères de hauteur : réglages par niveau (niveaux.<id>.*), valeurs par défaut tirées de la config
   niveaux: {},
   hdri: { nom: 'studio', intensite: 1, rotation: 0, fond: 'ciel', flou: 0.6 },
+  // fond « couleur » : teinte unie derrière le modèle (hdri.fond = 'couleur')
+  couleurFond: '#f4f2ec',
   lumieres: [
     { id: 'soleil', nom: 'Soleil', type: 'soleil', couleur: '#ffffff', intensite: 1.6, position: [-3, 6, 4], ombre: true },
   ],
@@ -142,6 +144,12 @@ export class Rendu {
     } else {
       scene.background = null;
       R.setClearColor(0x000000, 0);
+    }
+    // fond de la page derrière le canevas transparent : dégradé du thème (« ciel ») ou couleur unie
+    const fondPage = this.canvas?.closest?.('.scene');
+    if (fondPage) {
+      if (h.fond === 'couleur') fondPage.style.background = r.couleurFond || '#f4f2ec';
+      else fondPage.style.removeProperty('background');
     }
 
     // lumières : recréées si la liste change, mises à jour sinon

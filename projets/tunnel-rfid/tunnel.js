@@ -7,7 +7,6 @@
 // Repère : three.js (Y en haut). Blender → three : x = x, y = z_b, z = −y_b. Le tunnel est dans l'axe Z ;
 // le carton entre côté +Z et avance vers −Z.
 
-import { dessinerEcran, epcDemo, ECRAN_L, ECRAN_H } from './ecran.js';
 
 // --- constantes relevées dans le .blend (m) --------------------------------------------------------
 const REF = { W0: 0.772, L0: 1.33, H0: 0.487, ENTREE0: 0.314 };
@@ -42,6 +41,7 @@ function decalage(p, d, out) {
 }
 
 export async function demarrer(v) {
+  const { dessinerEcran, epcDemo, ECRAN_L, ECRAN_H } = await import(`./ecran.js${new URL(import.meta.url).search}`);
   const { THREE, stage, scene, camera, controls, calque, config, parNom } = v;
   const T = config.tunnel ?? {};
   const limites = { L: [0.10, 1.99], W: [0.10, 2.21], H: [0.05, 0.874], ...(T.limites ?? {}) };
@@ -350,42 +350,60 @@ export async function demarrer(v) {
   // ------------------------------------------------------------------------------------------------
   // 9. Vue en coupe : panneaux du côté caméra rendus transparents pendant la lecture
   // ------------------------------------------------------------------------------------------------
-  const coupe = { cible: 0, valeur: 0, mats: [] };
+  // Carcasse (tunnel.carcasse.objets) : matériaux propres à chaque maillage, opacité réglée par point
+  // (p.opaciteCarcasse) ; la coupe (côté caméra pendant la lecture) s'y ajoute pour les faces de ce côté.
+  const coupe = { cible: 0, valeur: 0 };
+  const carcasse = { cible: 1, valeur: 1, mats: [] };   // { mat, cote }
+  const objetsCarcasse = new Set(T.carcasse?.objets ?? ['Cadre tunnel', 'caches plastique', 'profliés cache', 'Protection profilé cache']);
+  const objetsCoupe = new Set(T.coupe?.objets ?? ['Cadre tunnel']);
+  function materiauxPropres(m, cote) {
+    const mats = [].concat(m.material).map((x) => { const c = x.clone(); carcasse.mats.push({ mat: c, cote, transparentInit: c.transparent }); return c; });
+    m.material = mats.length === 1 ? mats[0] : mats;
+  }
   {
-    const objets = T.coupe?.objets ?? ['Cadre tunnel'];
     const seuil = T.coupe?.seuilX ?? 0.30, coteCoupe = T.coupe?.cote ?? 1;
-    for (const nom of objets) {
+    for (const nom of new Set([...objetsCarcasse, ...objetsCoupe])) {
       const n = parNom.get(nom); if (!n) continue;
       const liste = []; n.traverse((m) => { if (m.isMesh) liste.push(m); });
       for (const m of liste) {
         const o = deformables.find((x) => x.mesh === m); if (!o) continue;
-        const g = m.geometry, index = g.index ? g.index.array : null;
-        const nTri = (index ? index.length : g.attributes.position.count) / 3;
-        const cote = [], reste = [];
-        for (let t = 0; t < nTri; t++) {
-          let cx = 0;
-          for (let c = 0; c < 3; c++) { const vi = index ? index[t * 3 + c] : t * 3 + c; cx += o.monde[vi * 3]; }
-          (coteCoupe * cx / 3 > seuil ? cote : reste).push(...[0, 1, 2].map((c) => (index ? index[t * 3 + c] : t * 3 + c)));
+        let m2 = null;
+        if (objetsCoupe.has(nom)) {
+          const g = m.geometry, index = g.index ? g.index.array : null;
+          const nTri = (index ? index.length : g.attributes.position.count) / 3;
+          const cote = [], reste = [];
+          for (let t = 0; t < nTri; t++) {
+            let cx = 0;
+            for (let c = 0; c < 3; c++) { const vi = index ? index[t * 3 + c] : t * 3 + c; cx += o.monde[vi * 3]; }
+            (coteCoupe * cx / 3 > seuil ? cote : reste).push(...[0, 1, 2].map((c) => (index ? index[t * 3 + c] : t * 3 + c)));
+          }
+          if (cote.length) {
+            const g2 = g.clone(); g2.setIndex(cote);
+            g.setIndex(reste);
+            m2 = new THREE.Mesh(g2, m.material);
+            m2.matrixAutoUpdate = false; m2.matrix.copy(m.matrix);
+            m.parent.add(m2);
+            deformables.push({ mesh: m2, monde: o.monde, rigide: false, centre: o.centre, inv: o.inv });
+            m2.castShadow = true; m2.receiveShadow = true;
+            materiauxPropres(m2, true);
+          }
         }
-        if (!cote.length) continue;
-        const g2 = g.clone(); g2.setIndex(cote);
-        g.setIndex(reste);
-        const mats = [].concat(m.material).map((x) => { const c = x.clone(); coupe.mats.push(c); return c; });
-        const m2 = new THREE.Mesh(g2, mats.length === 1 ? mats[0] : mats);
-        m2.matrixAutoUpdate = false; m2.matrix.copy(m.matrix);
-        m.parent.add(m2);
-        deformables.push({ mesh: m2, monde: o.monde, rigide: false, centre: o.centre, inv: o.inv, partage: true });
-        m2.castShadow = true; m2.receiveShadow = true;
+        if (objetsCarcasse.has(nom) || m2) materiauxPropres(m, false);
       }
     }
   }
-  function majCoupe(dt) {
-    coupe.valeur += (coupe.cible - coupe.valeur) * Math.min(1, dt * 4);
-    const op = 1 - coupe.valeur * (1 - (T.coupe?.opacite ?? 0.12));
-    for (const m of coupe.mats) {
-      const tr = op < 0.999;
-      if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; }
-      m.opacity = op;
+  function majOpacites(dt) {
+    const p = v.etat.point ? config.points.find((x) => x.id === v.etat.point) : null;
+    carcasse.cible = p && Number.isFinite(+p.opaciteCarcasse) ? clamp(+p.opaciteCarcasse, 0, 1) : 1;
+    const k = Math.min(1, dt * 4);
+    coupe.valeur += (coupe.cible - coupe.valeur) * k;
+    carcasse.valeur += (carcasse.cible - carcasse.valeur) * k;
+    const opCoupe = 1 - coupe.valeur * (1 - (T.coupe?.opacite ?? 0.12));
+    for (const e of carcasse.mats) {
+      const op = Math.min(carcasse.valeur, e.cote ? opCoupe : 1);
+      const tr = op < 0.995 || e.transparentInit;
+      if (e.mat.transparent !== tr) { e.mat.transparent = tr; e.mat.depthWrite = !tr; e.mat.needsUpdate = true; }
+      e.mat.opacity = op;
     }
   }
 
@@ -394,11 +412,11 @@ export async function demarrer(v) {
   // ------------------------------------------------------------------------------------------------
   const matCote = new THREE.MeshBasicMaterial({ color: '#1d1d1b', depthTest: false, transparent: true, toneMapped: false });
   const groupeCotes = new THREE.Group(); groupeCotes.visible = false; scene.add(groupeCotes);
-  const geoTrait = new THREE.CylinderGeometry(0.003, 0.003, 1, 8);
+  const geoTrait = new THREE.CylinderGeometry(1, 1, 1, 8);   // rayon = épaisseur/2 des réglages « Mesures »
   const cotesHtml = ['longueur', 'largeur', 'hauteur'].map((k) => { const el = document.createElement('div'); el.className = 'cote'; el.hidden = true; calque.append(el); return { k, el, pos: new THREE.Vector3() }; });
   function trait(a, b) {
     const m = new THREE.Mesh(geoTrait, matCote); const dv = b.clone().sub(a);
-    m.position.copy(a).addScaledVector(dv, 0.5); m.scale.y = dv.length();
+    m.position.copy(a).addScaledVector(dv, 0.5); m.scale.set(0.003, dv.length(), 0.003);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize()); m.renderOrder = 10; groupeCotes.add(m);
   }
   function construireCotes() {
@@ -431,6 +449,9 @@ export async function demarrer(v) {
   v.transformerVue?.((r) => {   // config.vues reste intacte (l'éditeur l'enregistre telle quelle)
     const cible = r.cible.clone(); cible.y += echelleVues.dy;
     return { position: r.position.clone().sub(r.cible).multiplyScalar(echelleVues.k).add(cible), cible };
+  }, (r) => {                   // inverse : une vue cadrée sur un tunnel agrandi est ramenée à la taille de départ
+    const cible = r.cible.clone(); cible.y -= echelleVues.dy;
+    return { position: r.position.clone().sub(r.cible).divideScalar(echelleVues.k).add(cible), cible };
   });
   const ancresBase = new Map([...v.pastilles].map(([id, x]) => [id, x.point.clone()]));
   // ancre.objet : la pastille suit le décalage d'un bloc de cet objet (pièce rigide)
@@ -557,16 +578,19 @@ export async function demarrer(v) {
     v.activerPoint(null);
     lecture.active = true; lecture.t = 0; lecture.lus = 0; lecture.termine = false; lecture.tEmission = 0;
     coupe.cible = 1;
-    limiterCamera(true);
-    if (config.vues?.lecture) v.allerVue('lecture', false, false, 'lecture', 1.6, true);
+    lecture.limiteeApresVol = true;   // les limites d'azimut, posées pendant le vol, feraient sauter la caméra
+    const fige = config.vues?.lecture?.bloquee === true;   // réglable dans l'éditeur (Caméras du projet)
+    if (config.vues?.lecture) v.allerVue('lecture', false, fige, 'lecture', 1.6, true);
+    if (fige) lecture.limiteeApresVol = false;
     btnLancer.classList.add('en-cours'); btnLancer.querySelector('span').textContent = 'Arrêter la lecture';
     document.body.classList.add('lecture-en-cours');
     clearTimeout(minuterieIncruste); incruste.classList.add('visible');
   }
   function arreterLecture(reinit) {
-    lecture.active = false;
+    lecture.active = false; lecture.limiteeApresVol = false;
     coupe.cible = 0;
     limiterCamera(false);
+    if (v.verrou?.source === 'lecture') v.bloquerCamera(false);
     btnLancer.classList.remove('en-cours'); btnLancer.querySelector('span').textContent = lecture.termine && !reinit ? 'Relancer la lecture' : 'Lancer la lecture';
     document.body.classList.remove('lecture-en-cours');
     clearTimeout(minuterieIncruste);
@@ -580,7 +604,8 @@ export async function demarrer(v) {
   // 14. Boucle
   // ------------------------------------------------------------------------------------------------
   v.surImage((dt) => {
-    majCoupe(dt);
+    majOpacites(dt);
+    if (lecture.limiteeApresVol && !(v.volEnCours?.() ?? false)) { lecture.limiteeApresVol = false; if (lecture.active) limiterCamera(true); }
     if (lecture.active) {
       lecture.t += dt;
       const yv = lecture.y0 + vitesse * lecture.t;
@@ -611,6 +636,13 @@ export async function demarrer(v) {
     // cotes
     const on = !!v.etat.cotes;
     groupeCotes.visible = on;
+    if (on) {   // couleur et épaisseur des traits : réglages « Mesures » de l'éditeur
+      const ms = v.rendu.etat?.mesures ?? {};
+      const r = Math.max(+ms.epaisseur || 0.006, 0.0005) / 2;
+      for (const t of groupeCotes.children) { t.scale.x = r; t.scale.z = r; }
+      const m = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(ms.couleur ?? '');
+      if (m) { matCote.color.set(`#${m[1]}`); matCote.opacity = m[2] ? parseInt(m[2], 16) / 255 : 1; }
+    }
     for (const c of cotesHtml) { c.el.hidden = !on; if (on) v.projeter(c.pos, c.el); }
   });
 

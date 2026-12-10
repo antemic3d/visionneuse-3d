@@ -941,6 +941,18 @@
     "tunnel": {
       "type": "object",
       "description": "Réglages du module du tunnel RFID (projets/tunnel-rfid/tunnel.js)"
+    },
+    "version": {
+      "type": "string",
+      "description": "Version des fichiers du projet (module, thème) : à changer à chaque mise à jour pour contourner le cache des navigateurs"
+    },
+    "champsPoints": {
+      "type": "array",
+      "description": "Champs numériques propres au projet, ajoutés à chaque point dans l'éditeur ({ cle, libelle, min, max, pas, defaut, aide })"
+    },
+    "vuesEditables": {
+      "type": "array",
+      "description": "Caméras propres au projet, réglables dans l'éditeur (section « Caméras du projet ») : [{ id, libelle }] → config.vues[id] (position, cible, bloquee)"
     }
   },
   "$defs": {

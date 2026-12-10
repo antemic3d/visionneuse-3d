@@ -51,7 +51,7 @@ const relatif = (chemin) => (chemin ? new URL(chemin, configUrl).href : null);
 if (config.theme) {
   const lien = document.createElement('link');
   lien.rel = 'stylesheet';
-  lien.href = relatif(config.theme);
+  lien.href = relatif(config.theme) + (config.version ? `?v=${encodeURIComponent(config.version)}` : '');   // version : contourne le cache du navigateur
   document.head.append(lien);
 }
 // écran de chargement : aperçu flouté de la visionneuse (config.apercu, relatif au JSON)
@@ -673,7 +673,7 @@ function activerPoint(id) {
 // ---------------------------------------------------------------------------
 const vol = { de: null, vers: null, t: 1, duree: 0.9 };
 // Un module de projet peut recaler les vues (taille variable du produit) sans modifier config.vues
-let transformerVue = null;
+let transformerVue = null, inverserVue = null;
 function vueCible(id) {
   // une vue est un nom de config.vues, ou une vue propre au point : { position, cible }
   const v = typeof id === 'object' && id ? id : config.vues[id];
@@ -894,8 +894,16 @@ renderer.setAnimationLoop(() => {
   if (vol.t < 1) {
     vol.t = Math.min(1, vol.t + dt / vol.duree);
     const k = vol.doux ? (1 - Math.cos(Math.PI * vol.t)) / 2 : ease(vol.t);   // sinus : départ et arrivée tout en douceur
-    camera.position.lerpVectors(vol.de.position, vol.vers.position, k);
+    // trajectoire en arc autour de la cible : direction interpolée sur la sphère, distance interpolée
+    // linéairement (une interpolation droite des positions rapproche la caméra à mi-parcours : zoom puis dézoom)
     controls.target.lerpVectors(vol.de.cible, vol.vers.cible, k);
+    const a = vol.de.position.clone().sub(vol.de.cible), b = vol.vers.position.clone().sub(vol.vers.cible);
+    const la = a.length(), lb = b.length();
+    if (la > 1e-6 && lb > 1e-6 && a.dot(b) / (la * lb) > -0.999) {
+      const q = new THREE.Quaternion().setFromUnitVectors(a.clone().divideScalar(la), b.clone().divideScalar(lb));
+      const dir = a.divideScalar(la).applyQuaternion(new THREE.Quaternion().slerp(q, k));
+      camera.position.copy(controls.target).addScaledVector(dir, la + (lb - la) * k);
+    } else camera.position.lerpVectors(vol.de.position, vol.vers.position, k);
   }
   controls.update();
   stage.update(dt);
@@ -929,6 +937,7 @@ renderer.setAnimationLoop(() => {
 // Il peut modifier la scène, config.vues et les pastilles avant le premier cadrage.
 if (config.module) {
   const urlModule = new URL(config.module, configUrl);
+  if (config.version) urlModule.searchParams.set('v', config.version);   // même version pour le module et ses imports
   if (urlModule.origin !== location.origin) arreter('Le module du projet doit être hébergé sur le même site que la visionneuse.');
   try {
     const mod = await import(urlModule.href);
@@ -936,7 +945,8 @@ if (config.module) {
       THREE, stage, scene: stage.scene, renderer, rendu, camera, controls, canvas, calque, config, parNom, maillages,
       pastilles, etat, appliquerEtat, activerPoint, allerVue, bloquerCamera, verrou, projeter, relatif,
       surImage: (f) => surImage.push(f),
-      transformerVue: (f) => { transformerVue = f; },
+      transformerVue: (f, inverse) => { transformerVue = f; inverserVue = inverse ?? null; },
+      volEnCours: () => vol.t < 1,
     });
   } catch (err) {
     console.error('[visionneuse] module du projet', err);
@@ -947,7 +957,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour };
+window.visionneuse = { vueBrute: (v) => (inverserVue ? inverserVue(v) : v), majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

@@ -75,6 +75,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     }
     if (Array.isArray(b?.points)) { config.points = b.points; window.visionneuse?.construirePoints?.(); }
     if (b?.vueMesures) config.vueMesures = b.vueMesures;
+    if (b?.vues && typeof b.vues === 'object') config.vues = { ...(config.vues ?? {}), ...b.vues };   // caméras modifiées dans l'éditeur
   } catch { /* stockage indisponible */ }
 
   // historique : chaque modification validée est mémorisée (Annuler / Rétablir, Ctrl+Z / Ctrl+Y)
@@ -94,7 +95,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   const sauver = (avecHisto = true) => {
     try {
-      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null }));
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null }));
     } catch { /* */ }
     if (avecHisto) memoriser();
   };
@@ -137,7 +138,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <label class="ligne">HDRI <select data-k="hdri.nom">${Object.entries(HDRIS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
       <label>Intensité <input type="range" data-k="hdri.intensite" min="0" max="3" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <label>Rotation <input type="range" data-k="hdri.rotation" min="0" max="360" step="1"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
-      <label class="ligne">Fond <select data-k="hdri.fond"><option value="ciel">Ciel en dégradé</option><option value="hdri">HDRI</option></select></label>
+      <label class="ligne">Fond <select data-k="hdri.fond"><option value="ciel">Dégradé du thème</option><option value="couleur">Couleur unie</option><option value="hdri">HDRI</option></select></label>
+      <label class="ligne" id="rg-couleur-fond">Couleur du fond <input type="color" data-k="couleurFond"></label>
       <label>Flou du fond <input type="range" data-k="hdri.flou" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
     </fieldset>
     <fieldset id="rg-points"><legend>Points d'intérêt : contenu, emplacement, vue</legend>
@@ -165,8 +167,14 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <p class="aide">Cadre la vue à la souris, clique « Définir la vue », puis clique sur le modèle : le point cliqué devient le pivot de la caméra, qui garde sa position actuelle. Échap annule.</p>
         <label class="ligne">Effets <input type="text" data-pt="effets" placeholder="vigneOpaque, niveau:rognage"></label>
         <p class="aide" id="rg-pt-effets"></p>
+        <div id="rg-pt-champs"></div>
       </div>
       <div class="statut" id="rg-pt-statut"></div>
+    </fieldset>
+    <fieldset id="rg-cameras" hidden><legend>Caméras du projet</legend>
+      <div id="rg-cameras-liste"></div>
+      <p class="aide">Cadre la vue à la souris (clic droit pour déplacer le pivot), puis « Utiliser la vue actuelle ». Figée : le visiteur ne peut ni tourner ni zoomer pendant cette séquence.</p>
+      <div class="statut" id="rg-cameras-statut"></div>
     </fieldset>
     <fieldset><legend>Points d'intérêt : apparence</legend>
       <label class="ligne">Fond <input type="color" data-k="points.fond"></label>
@@ -927,6 +935,18 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       i.value = i.dataset.pt === 'effets' ? (v ?? []).join(', ') : (v ?? (i.dataset.pt === 'etat' ? 'tous' : ''));
     }
     remplirXyz(p);
+    // champs propres au projet (config.champsPoints : [{ cle, libelle, min, max, pas, defaut, aide }])
+    const zone = $('#rg-pt-champs');
+    zone.innerHTML = '';
+    for (const c of config.champsPoints ?? []) {
+      const val = p[c.cle] ?? c.defaut ?? '';
+      const lab = document.createElement('label');   // même présentation que les curseurs du rendu
+      lab.innerHTML = `<span></span> <input type="range" data-pt-num="${c.cle}" min="${c.min ?? 0}" max="${c.max ?? 1}" step="${c.pas ?? 0.01}"><input type="text" class="saisie" inputmode="decimal" data-pt-num="${c.cle}" aria-label="Valeur">`;
+      lab.firstChild.textContent = c.libelle ?? c.cle;
+      for (const i of lab.querySelectorAll('input')) i.value = val;
+      zone.append(lab);
+      if (c.aide) { const a = document.createElement('p'); a.className = 'aide'; a.textContent = c.aide; zone.append(a); }
+    }
     const vs = $('#rg-pt-vue');
     vs.innerHTML = optionsVues('Aucune (la caméra ne bouge pas)');
     vs.value = p.vue && typeof p.vue === 'object' ? '__perso' : (p.vue ?? '');
@@ -1016,7 +1036,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       sauverPts();
       statutPt('Point placé. Ajuste avec les flèches ou les champs X, Y, Z.');
     } else {
-      p.vue = { position: arrondi(camera.position), cible: arrondi(hit.point) };
+      { const b = V?.vueBrute?.({ position: camera.position.clone(), cible: hit.point.clone() }) ?? { position: camera.position, cible: hit.point };
+        p.vue = { position: arrondi(b.position), cible: arrondi(b.cible) }; }
       modeCanvas(null);
       sauverPts(false);
       V?.allerVue?.(p.vue, false, !!p.vueBloquee, 'point');
@@ -1030,6 +1051,16 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   el.addEventListener('input', (e) => {
     const i = e.target, p = pointCourant();
     if (!p) return;
+    if (i.dataset.ptNum) {
+      const c = (config.champsPoints ?? []).find((x) => x.cle === i.dataset.ptNum);
+      const n = parseFloat(String(i.value).replace(',', '.'));
+      if (!Number.isFinite(n)) return;
+      const v = Math.min(c?.max ?? Infinity, Math.max(c?.min ?? -Infinity, n));
+      p[i.dataset.ptNum] = v;
+      for (const j of el.querySelectorAll(`[data-pt-num="${i.dataset.ptNum}"]`)) if (j !== i) j.value = v;
+      sauver();
+      return;
+    }
     if (i.dataset.pt) {
       if (i.dataset.pt === 'effets') p.effets = i.value.split(',').map((x) => x.trim()).filter(Boolean);
       else p[i.dataset.pt] = i.value;
@@ -1152,6 +1183,66 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   // un clic sur une pastille dans la vue sélectionne aussi le point dans l'éditeur
   window.addEventListener('visionneuse:point', (e) => { if (e.detail && e.detail !== ptChoisi) choisirPoint(e.detail); });
   remplirPoints();
+
+  // ---- adaptation au projet : sans toile animée ni végétation, ces réglages disparaissent ----
+  {
+    const aToile = (stage.clips?.length ?? 0) > 0 && config.animation?.bascule !== false;
+    const aVigne = Object.keys(config.roles ?? {}).some((r) => /vigne/i.test(r));
+    const cacher = (n) => { if (n) n.hidden = true; };
+    if (!aToile) {
+      cacher(el.querySelector('.segment-toile'));
+      cacher($('#rg-toile-aide')); cacher($('#rg-toile-raz-bloc'));
+      cacher(el.querySelector('.rg-vm-vue[data-vm="ouvert"]')?.closest('.vue-mesure'));
+      const lab = el.querySelector('.rg-vm-vue[data-vm="ferme"]')?.closest('label');
+      if (lab?.firstChild) lab.firstChild.textContent = 'Vue ';
+      cacher(el.querySelector('[data-pt="etat"]')?.closest('label'));
+      for (const a of el.querySelectorAll('#rg-mesures .aide')) if (/toile/i.test(a.textContent)) a.textContent = 'En quittant le mode Mesure, la caméra revient sur la vue d\'avant ; la durée règle ce mouvement.';
+    }
+    if (!aVigne) {
+      cacher(el.querySelector('[data-k="vigne.opacite"]')?.closest('fieldset'));
+      cacher(el.querySelector('[data-k="mesures.opaciteVigne"]')?.closest('label'));
+      const ph = el.querySelector('[data-pt="effets"]');
+      if (ph) ph.placeholder = 'solCoupe, surbrillance:…';
+      for (const a of el.querySelectorAll('.aide')) a.textContent = a.textContent.replace(/,? ?(et )?vigne/g, '').replace(/ le long du rang/g, '').replace(/ en travers du rang/g, '').replace(/ en travers/g, '');
+    }
+    // fond : la couleur n'apparaît que pour « Couleur unie »
+    const majFond = () => { $('#rg-couleur-fond').hidden = lire('hdri.fond') !== 'couleur'; };
+    majFond();
+    el.querySelector('[data-k="hdri.fond"]').addEventListener('change', () => setTimeout(majFond, 0));
+  }
+
+  // ---- caméras propres au projet (config.vuesEditables : [{ id, libelle }] → config.vues[id]) ----
+  {
+    const liste = config.vuesEditables ?? [];
+    const zone = $('#rg-cameras-liste');
+    $('#rg-cameras').hidden = !liste.length;
+    for (const c of liste) {
+      const d = document.createElement('div');
+      d.className = 'vue-mesure';
+      d.innerHTML = `<p class="sous-titre"></p>
+        <div class="boutons"><button class="principal" data-cam-def>Utiliser la vue actuelle</button><button data-cam-apercu>Aperçu</button></div>
+        <label class="ligne">Figer <span><input type="checkbox" data-cam-fige> caméra immobile</span></label>`;
+      d.querySelector('.sous-titre').textContent = c.libelle ?? c.id;
+      const fige = d.querySelector('[data-cam-fige]');
+      fige.checked = config.vues?.[c.id]?.bloquee === true;
+      d.querySelector('[data-cam-def]').addEventListener('click', () => {
+        const b = V?.vueBrute?.({ position: camera.position.clone(), cible: controls.target.clone() }) ?? { position: camera.position, cible: controls.target };
+        config.vues ??= {};
+        config.vues[c.id] = { ...(config.vues[c.id] ?? {}), libelle: config.vues[c.id]?.libelle ?? c.libelle ?? c.id, position: arrondi(b.position), cible: arrondi(b.cible) };
+        sauver();
+        $('#rg-cameras-statut').textContent = `« ${c.libelle ?? c.id} » : vue enregistrée.`;
+        window.dispatchEvent(new CustomEvent('visionneuse:vues', { detail: c.id }));
+      });
+      d.querySelector('[data-cam-apercu]').addEventListener('click', () => V?.allerVue?.(c.id, false, false, 'apercu'));
+      fige.addEventListener('change', () => {
+        config.vues ??= {};
+        config.vues[c.id] = { ...(config.vues[c.id] ?? {}), bloquee: fige.checked };
+        sauver();
+        $('#rg-cameras-statut').textContent = fige.checked ? 'Caméra figée pendant cette séquence.' : 'Caméra libre pendant cette séquence.';
+      });
+      zone.append(d);
+    }
+  }
 
   remplir();
   hist.pile = [instantane()]; hist.i = 0; majHisto();
