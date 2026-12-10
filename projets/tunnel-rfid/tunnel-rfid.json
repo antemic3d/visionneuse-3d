@@ -70,7 +70,8 @@
       "effets": [],
       "vue": "lecteur",
       "etat": "tous",
-      "opacitePanneaux": 0.2
+      "opacitePanneaux": 0.2,
+      "numero": 1
     },
     {
       "id": "antennes",
@@ -88,24 +89,8 @@
       "effets": [],
       "vue": "lecteur",
       "etat": "tous",
-      "opacitePanneaux": 0.2
-    },
-    {
-      "id": "ihm",
-      "court": "Écran intégré",
-      "titre": "Interface homme-machine intégrée",
-      "texte": "L'écran fixé au tunnel affiche en temps réel les articles lus, le compteur et le taux de lecture. L'opérateur voit immédiatement si le colis est complet.",
-      "ancre": {
-        "point": [
-          -0.76,
-          1.62,
-          0.83
-        ],
-        "objet": "bras panel"
-      },
-      "effets": [],
-      "vue": "ecran",
-      "etat": "tous"
+      "opacitePanneaux": 0.2,
+      "numero": 2
     },
     {
       "id": "logiciel",
@@ -122,7 +107,8 @@
       },
       "effets": [],
       "vue": "ecran",
-      "etat": "tous"
+      "etat": "tous",
+      "numero": 3
     },
     {
       "id": "mobilite",
@@ -138,7 +124,8 @@
       },
       "effets": [],
       "vue": "roulettes",
-      "etat": "tous"
+      "etat": "tous",
+      "numero": 4
     },
     {
       "id": "rideaux",
@@ -154,7 +141,8 @@
       },
       "effets": [],
       "vue": "entree",
-      "etat": "tous"
+      "etat": "tous",
+      "numero": 5
     }
   ],
   "vues": {
@@ -181,7 +169,7 @@
       ],
       "cible": [
         -0.15,
-        1.0,
+        1,
         -0.15
       ],
       "bloquee": false,
@@ -197,7 +185,7 @@
       ],
       "cible": [
         0,
-        1.0,
+        1,
         0.4
       ]
     },
@@ -230,7 +218,7 @@
     "mesures": {
       "libelle": "Dimensions",
       "position": [
-        3.0,
+        3,
         2.3,
         3.2
       ],
@@ -312,5 +300,94 @@
         }
       ]
     }
-  ]
+  ],
+  "varianteActive": null,
+  "rendu": {
+    "toneMapping": "AgX",
+    "exposition": 1,
+    "saturation": 1,
+    "contraste": 1,
+    "luminosite": 1,
+    "nettete": 0,
+    "grain": 0,
+    "vigne": {
+      "opacite": 1
+    },
+    "points": {
+      "fond": "#ffffff",
+      "texte": "#000000",
+      "bordure": null,
+      "police": "Geist",
+      "taille": 13
+    },
+    "mesures": {
+      "epaisseur": 0.006,
+      "ecartementX": 0,
+      "ecartementY": 0,
+      "ecartementZ": 0,
+      "opaciteVigne": 0.12,
+      "couleur": "#1d1d1b",
+      "etiquetteFond": "#1d1d1b",
+      "etiquetteTexte": "#ffffff",
+      "etiquetteBordure": "#1d1d1b",
+      "etiquettePolice": "Geist",
+      "longueurX": 0,
+      "longueurY": 0,
+      "longueurZ": 0,
+      "largeurX": 0,
+      "largeurY": 0,
+      "largeurZ": 0,
+      "hauteurX": 0,
+      "hauteurY": 0,
+      "hauteurZ": 0,
+      "longueurEtiquetteX": 0,
+      "longueurEtiquetteY": 0,
+      "longueurEtiquetteZ": 0,
+      "largeurEtiquetteX": 0,
+      "largeurEtiquetteY": 0,
+      "largeurEtiquetteZ": 0,
+      "hauteurEtiquetteX": 0,
+      "hauteurEtiquetteY": 0,
+      "hauteurEtiquetteZ": 0,
+      "etiquetteTaille": 12.5
+    },
+    "mesuresDeploye": {},
+    "niveaux": {},
+    "hdri": {
+      "nom": "studio",
+      "intensite": 0.57,
+      "rotation": 0,
+      "fond": "ciel",
+      "flou": 1
+    },
+    "couleurFond": "#f4f2ec",
+    "lumieres": [
+      {
+        "id": "soleil",
+        "nom": "Soleil",
+        "type": "soleil",
+        "couleur": "#ffffff",
+        "intensite": 7.65,
+        "position": [
+          1.562,
+          2.445,
+          -0.024
+        ],
+        "ombre": true
+      },
+      {
+        "id": "soleil-mxhzg5ly",
+        "nom": "Soleil 2",
+        "type": "soleil",
+        "couleur": "#ffffff",
+        "intensite": 1,
+        "position": [
+          -1.094,
+          2.097,
+          0.061
+        ],
+        "ombre": false
+      }
+    ]
+  }
 }
