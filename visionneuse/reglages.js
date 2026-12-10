@@ -536,6 +536,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       const ex = complet.export;
       if (ex.modele) complet.modele = ex.modele;
       if (ex.theme) complet.theme = ex.theme;
+      if (ex.module) complet.module = ex.module;
       if (ex.logo) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
       if (ex.apercu && complet.apercu) complet.apercu = ex.apercu;
       if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;

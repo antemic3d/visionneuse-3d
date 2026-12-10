@@ -186,3 +186,18 @@ Une clé absente reprend la valeur de la config :
 ```
 
 Types de lumière : `soleil`, `ponctuelle`, `spot` (avec `angle` en degrés).
+
+## Module propre au projet (`module`)
+
+`"module": "tunnel.js"` (chemin relatif au JSON, même site que la visionneuse) charge un module JavaScript
+après la mise en place de la scène et avant le premier cadrage. Le module exporte `demarrer(api)` ; `api` contient
+`THREE`, `stage`, `scene`, `renderer`, `rendu`, `camera`, `controls`, `canvas`, `calque`, `config`, `parNom`,
+`maillages`, `pastilles`, `etat`, `appliquerEtat`, `activerPoint`, `allerVue`, `bloquerCamera`, `verrou`,
+`projeter`, `relatif`, plus deux crochets :
+
+- `surImage(f)` : `f(dt)` est appelée à chaque image, avant le rendu ;
+- `transformerVue(f)` : `f({ position, cible }, id)` recale une vue au moment du vol de caméra, sans modifier `config.vues`
+  (utile quand le produit change de taille).
+
+Dans la version d'édition, `export.module` donne le chemin du module dans le JSON client.
+Exemple complet : `projets/tunnel-rfid/` (CIPAM, tunnel de lecture RFID à dimensions réglables).

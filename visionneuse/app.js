@@ -672,15 +672,18 @@ function activerPoint(id) {
 // Vues et transitions de caméra
 // ---------------------------------------------------------------------------
 const vol = { de: null, vers: null, t: 1, duree: 0.9 };
+// Un module de projet peut recaler les vues (taille variable du produit) sans modifier config.vues
+let transformerVue = null;
 function vueCible(id) {
   // une vue est un nom de config.vues, ou une vue propre au point : { position, cible }
   const v = typeof id === 'object' && id ? id : config.vues[id];
   if (!v) return null;
+  let r;
   if (v.cibleNoeud && parNom.get(v.cibleNoeud)) {
     const c = parNom.get(v.cibleNoeud).getWorldPosition(new THREE.Vector3());
-    return { position: c.clone().add(new THREE.Vector3(...v.decalage)), cible: c };
-  }
-  return { position: new THREE.Vector3(...v.position), cible: new THREE.Vector3(...v.cible) };
+    r = { position: c.clone().add(new THREE.Vector3(...v.decalage)), cible: c };
+  } else r = { position: new THREE.Vector3(...v.position), cible: new THREE.Vector3(...v.cible) };
+  return transformerVue && !v.brute ? transformerVue(r, id) : r;
 }
 // Verrou de caméra : ni rotation, ni déplacement, ni zoom (vue « bloquée » d'un point ou du mode Mesure)
 const verrou = { actif: false, source: null };
@@ -874,6 +877,8 @@ new ResizeObserver(redimensionner).observe(canvas);
 redimensionner();
 
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+// Modules de projet (config.module) : fonctions appelées à chaque image, avant le rendu
+const surImage = [];
 const horloge = new THREE.Timer();
 renderer.setAnimationLoop(() => {
   horloge.update();
@@ -894,6 +899,7 @@ renderer.setAnimationLoop(() => {
   }
   controls.update();
   stage.update(dt);
+  for (const f of surImage) f(dt);
   rendu.rendre(stage.scene, camera);
 
   // calque HTML
@@ -919,6 +925,24 @@ renderer.setAnimationLoop(() => {
 // ---------------------------------------------------------------------------
 // Démarrage
 // ---------------------------------------------------------------------------
+// Module propre au projet (config.module, relatif au JSON, même site) : reçoit l'API de la visionneuse.
+// Il peut modifier la scène, config.vues et les pastilles avant le premier cadrage.
+if (config.module) {
+  const urlModule = new URL(config.module, configUrl);
+  if (urlModule.origin !== location.origin) arreter('Le module du projet doit être hébergé sur le même site que la visionneuse.');
+  try {
+    const mod = await import(urlModule.href);
+    await mod.demarrer?.({
+      THREE, stage, scene: stage.scene, renderer, rendu, camera, controls, canvas, calque, config, parNom, maillages,
+      pastilles, etat, appliquerEtat, activerPoint, allerVue, bloquerCamera, verrou, projeter, relatif,
+      surImage: (f) => surImage.push(f),
+      transformerVue: (f) => { transformerVue = f; },
+    });
+  } catch (err) {
+    console.error('[visionneuse] module du projet', err);
+    arreter(`Module du projet illisible (${config.module}) : ${err.message}`);
+  }
+}
 appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));

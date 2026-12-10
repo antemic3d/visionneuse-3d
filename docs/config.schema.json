@@ -933,6 +933,14 @@
     "apercuVersion": {
       "type": "number",
       "description": "Numéro de version de l'image (contourne le cache)"
+    },
+    "module": {
+      "type": "string",
+      "description": "Module JavaScript propre au projet (relatif au JSON, même site). Il exporte demarrer(api) ; voir CONFIGURATION.md."
+    },
+    "tunnel": {
+      "type": "object",
+      "description": "Réglages du module du tunnel RFID (projets/tunnel-rfid/tunnel.js)"
     }
   },
   "$defs": {
