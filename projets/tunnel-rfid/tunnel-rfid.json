@@ -40,6 +40,9 @@
     "parois": {
       "seuilX": 0.3,
       "seuilY": 1.3
+    },
+    "logo": {
+      "materiau": "tunnel noir et blanc"
     }
   },
   "cotes": {
@@ -260,7 +263,7 @@
     "coffret"
   ],
   "vueInitiale": "generale",
-  "version": "10",
+  "version": "11",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",

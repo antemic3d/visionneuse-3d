@@ -434,6 +434,55 @@ export async function demarrer(v) {
       }
     }
   }
+  // Logo des panneaux (matériau tunnel.logo.materiau) : ses coordonnées de texture sont recalculées à chaque taille pour
+  // que le logo garde ses dimensions réelles, centré sur le panneau (sinon il s'étire avec la paroi).
+  const logos = [];
+  {
+    const nomMat = T.logo?.materiau ?? 'tunnel noir et blanc';
+    scene.traverse((m) => {
+      if (!m.isMesh || ![].concat(m.material).some((x) => x.name === nomMat)) return;
+      const o = deformables.find((x) => x.mesh === m); if (!o) return;
+      const uvAt = m.geometry.attributes.uv; if (!uvAt) return;
+      const idx = m.geometry.index ? [...new Set(m.geometry.index.array)] : [...Array(uvAt.count).keys()];
+      if (idx.length < 3) return;
+      // ajustement affine u, v = f(z, y) sur la géométrie d'origine (moindres carrés)
+      const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], bu = [0, 0, 0], bv = [0, 0, 0];
+      let zmin = Infinity, zmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+      for (const i of idx) {
+        const z = o.monde[i * 3 + 2], y = o.monde[i * 3 + 1], r = [z, y, 1];
+        zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
+        for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) S[a][b] += r[a] * r[b]; bu[a] += r[a] * uvAt.getX(i); bv[a] += r[a] * uvAt.getY(i); }
+      }
+      const M = new THREE.Matrix3().set(...S[0], ...S[1], ...S[2]);
+      if (Math.abs(M.determinant()) < 1e-12) return;   // pas un panneau plan dans (z, y)
+      M.invert();
+      const cu = new THREE.Vector3(...bu).applyMatrix3(M), cv = new THREE.Vector3(...bv).applyMatrix3(M);
+      m.geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvAt.count * 2), 2));
+      for (const mat of [].concat(m.material)) if (mat.name === nomMat && mat.map) {
+        mat.map.wrapS = mat.map.wrapT = THREE.ClampToEdgeWrapping; mat.map.needsUpdate = true;
+      }
+      logos.push({ m, o, cu, cv, c0: [(zmin + zmax) / 2, (ymin + ymax) / 2], idx });
+    });
+  }
+  function majLogos() {
+    for (const L of logos) {
+      const pos = L.m.geometry.attributes.position, uv = L.m.geometry.attributes.uv;
+      const w = new THREE.Vector3();
+      let zmin = Infinity, zmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+      const monde = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        w.fromBufferAttribute(pos, i).applyMatrix4(L.m.matrixWorld);
+        monde[i * 2] = w.z; monde[i * 2 + 1] = w.y;
+      }
+      for (const i of L.idx) { const z = monde[i * 2], y = monde[i * 2 + 1]; zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
+      const dz = L.c0[0] - (zmin + zmax) / 2, dy = L.c0[1] - (ymin + ymax) / 2;
+      for (let i = 0; i < pos.count; i++) {
+        const z = monde[i * 2] + dz, y = monde[i * 2 + 1] + dy;
+        uv.setXY(i, L.cu.x * z + L.cu.y * y + L.cu.z, L.cv.x * z + L.cv.y * y + L.cv.z);
+      }
+      uv.needsUpdate = true;
+    }
+  }
   // Opacités : vue standard (vues.<vueInitiale>.opacitePanneaux, toutes les parois) ; point ouvert
   // (points[i].opacitePanneaux, parois côté caméra seulement) ; lecture (vues.lecture.opaciteCoteCamera côté caméra,
   // vues.lecture.opacitePanneaux pour les autres). Tout se règle dans l'éditeur.
@@ -553,6 +602,8 @@ export async function demarrer(v) {
   function assembler() {
     dims = dimensionsTunnel(contenant);
     appliquerZones(dims);
+    scene.updateMatrixWorld(true);
+    majLogos();
     construireRouleaux(dims);
     construireAntennes(dims);
     construireRideaux(dims);
