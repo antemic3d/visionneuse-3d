@@ -289,6 +289,14 @@ export async function demarrer(v) {
   // ------------------------------------------------------------------------------------------------
   const toile = document.createElement('canvas'); toile.width = ECRAN_L; toile.height = ECRAN_H;
   const ctxEcran = toile.getContext('2d');
+  // Incrustation : le même canvas, affiché en grand pendant la lecture (lisible quelle que soit la taille du tunnel)
+  const incruste = document.createElement('figure');
+  incruste.className = 'tunnel-ecran verre';
+  incruste.innerHTML = '<figcaption>Écran du tunnel</figcaption>';
+  incruste.hidden = T.ecranIncruste === false;
+  incruste.append(toile);
+  document.querySelector('.scene').append(incruste);
+  let minuterieIncruste = null;
   const texEcran = new THREE.CanvasTexture(toile);
   texEcran.flipY = false; texEcran.colorSpace = THREE.SRGBColorSpace; texEcran.anisotropy = 4;
   for (const m of v.stage.materials.get('intérieur écran') ?? []) {
@@ -345,7 +353,7 @@ export async function demarrer(v) {
   const coupe = { cible: 0, valeur: 0, mats: [] };
   {
     const objets = T.coupe?.objets ?? ['Cadre tunnel'];
-    const seuil = T.coupe?.seuilX ?? 0.30;
+    const seuil = T.coupe?.seuilX ?? 0.30, coteCoupe = T.coupe?.cote ?? 1;
     for (const nom of objets) {
       const n = parNom.get(nom); if (!n) continue;
       const liste = []; n.traverse((m) => { if (m.isMesh) liste.push(m); });
@@ -357,7 +365,7 @@ export async function demarrer(v) {
         for (let t = 0; t < nTri; t++) {
           let cx = 0;
           for (let c = 0; c < 3; c++) { const vi = index ? index[t * 3 + c] : t * 3 + c; cx += o.monde[vi * 3]; }
-          (cx / 3 > seuil ? cote : reste).push(...[0, 1, 2].map((c) => (index ? index[t * 3 + c] : t * 3 + c)));
+          (coteCoupe * cx / 3 > seuil ? cote : reste).push(...[0, 1, 2].map((c) => (index ? index[t * 3 + c] : t * 3 + c)));
         }
         if (!cote.length) continue;
         const g2 = g.clone(); g2.setIndex(cote);
@@ -536,8 +544,8 @@ export async function demarrer(v) {
   const libre = { minAz: controls.minAzimuthAngle, maxAz: controls.maxAzimuthAngle, minDist: controls.minDistance, maxPol: controls.maxPolarAngle };
   function limiterCamera(oui) {
     if (oui) {
-      const ouverture = T.cameraLecture?.ouverture ?? 0.75;
-      controls.minAzimuthAngle = Math.PI / 2 - ouverture; controls.maxAzimuthAngle = Math.PI / 2 + ouverture;
+      const ouverture = T.cameraLecture?.ouverture ?? 0.75, az = T.cameraLecture?.azimut ?? Math.PI / 2;
+      controls.minAzimuthAngle = az - ouverture; controls.maxAzimuthAngle = az + ouverture;
       controls.minDistance = T.cameraLecture?.distanceMin ?? 0.45;
       controls.maxPolarAngle = Math.PI * 0.55;
     } else {
@@ -553,6 +561,7 @@ export async function demarrer(v) {
     if (config.vues?.lecture) v.allerVue('lecture', false, false, 'lecture', 1.6, true);
     btnLancer.classList.add('en-cours'); btnLancer.querySelector('span').textContent = 'Arrêter la lecture';
     document.body.classList.add('lecture-en-cours');
+    clearTimeout(minuterieIncruste); incruste.classList.add('visible');
   }
   function arreterLecture(reinit) {
     lecture.active = false;
@@ -560,6 +569,9 @@ export async function demarrer(v) {
     limiterCamera(false);
     btnLancer.classList.remove('en-cours'); btnLancer.querySelector('span').textContent = lecture.termine && !reinit ? 'Relancer la lecture' : 'Lancer la lecture';
     document.body.classList.remove('lecture-en-cours');
+    clearTimeout(minuterieIncruste);
+    if (reinit) incruste.classList.remove('visible');
+    else minuterieIncruste = setTimeout(() => incruste.classList.remove('visible'), 5000);
     if (reinit || !lecture.termine) { lecture.lus = 0; lecture.termine = false; poserCarton(lecture.y0); majEcran('attente', 0); }
   }
   document.querySelector('#reinit')?.addEventListener('click', () => arreterLecture(true));
@@ -577,16 +589,17 @@ export async function demarrer(v) {
       const avant = y + contenant.L / 2;
       const p = clamp((avant - (ANTENNE.yb - 0.30)) / (contenant.L + 0.60), 0, 1);
       const lus = Math.min(TOTAL_ARTICLES, Math.floor(TOTAL_ARTICLES * (1 - Math.pow(1 - p, 1.4)) + 1e-6));
-      if (lus > lecture.lus) {
-        // réponse des étiquettes : onde verte qui part du carton vers chaque côté
+      const pasReponse = T.ondes?.reponseToutesLes ?? 4;
+      if (Math.floor(lus / pasReponse) > Math.floor(lecture.lus / pasReponse)) {
+        // réponse des étiquettes (une onde verte toutes les N lectures), vers chaque côté
         for (const s of [-1, 1]) onde(tmp.set(s * contenant.W / 2, Z_ROULEAU + contenant.H * (0.3 + Math.random() * 0.5), -y), s, couleurReponse, 0.03, 0.16 * Math.max(1, contenant.H / 0.25 * 0.6), 0.18, 0.7);
-        lecture.lus = lus;
       }
+      lecture.lus = lus;
       const dansChamp = p > 0 && p < 1;
       if (dansChamp) {
         lecture.tEmission -= dt;
         if (lecture.tEmission <= 0) {
-          lecture.tEmission = 0.32;
+          lecture.tEmission = T.ondes?.intervalleEmission ?? 0.75;
           for (const a of antennesPos) onde(a.p, -a.cote, couleurEmission, 0.06, 0.28 * Math.max(1, dims.Hi / REF.H0 / dims.nAnt * 1.3), Math.max(0.1, a.p.x * a.cote - contenant.W / 2 - 0.02), 0.95);
         }
       }
