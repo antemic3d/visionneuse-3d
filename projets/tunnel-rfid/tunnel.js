@@ -391,75 +391,80 @@ export async function demarrer(v) {
   // ------------------------------------------------------------------------------------------------
   // 9. Vue en coupe : panneaux du côté caméra rendus transparents pendant la lecture
   // ------------------------------------------------------------------------------------------------
-  // Carcasse (tunnel.carcasse.objets) : matériaux propres à chaque maillage, opacité réglée par point
-  // (p.opaciteCarcasse) ; la coupe (côté caméra pendant la lecture) s'y ajoute pour les faces de ce côté.
-  const coupe = { cible: 0, valeur: 0 };
-  const carcasse = { cible: 1, valeur: 1, mats: [] };   // { mat, cote }
-  const objetsCarcasse = new Set((T.panneaux ?? T.carcasse)?.objets ?? ['Cadre tunnel', 'caches plastique', 'profliés cache', 'Protection profilé cache']);
-  const objetsCoupe = new Set(T.coupe?.objets ?? ['Cadre tunnel']);
-  function materiauxPropres(m, cote) {
-    const mats = [].concat(m.material).map((x) => { const c = x.clone(); carcasse.mats.push({ mat: c, cote, transparentInit: c.transparent }); return c; });
-    m.material = mats.length === 1 ? mats[0] : mats;
-  }
+  // Panneaux du tunnel (tunnel.panneaux.objets) découpés en parois : côté +X, côté −X, dessus, reste.
+  // À chaque image, les parois situées entre la caméra et l'intérieur du tunnel prennent l'opacité « côté caméra »
+  // (point ouvert ou lecture) ; les autres restent opaques, pour que le fond derrière l'objet reste plein.
+  const coupe = { cible: 0 };   // 1 pendant la lecture
+  const parois = { px: [], nx: [], dessus: [], reste: [] };   // matériaux propres par paroi
+  const opac = { px: 1, nx: 1, dessus: 1, reste: 1 };
   {
-    const seuil = T.coupe?.seuilX ?? 0.30, coteCoupe = T.coupe?.cote ?? 1;
-    for (const nom of new Set([...objetsCarcasse, ...objetsCoupe])) {
+    const objets = new Set((T.panneaux ?? T.carcasse)?.objets ?? ['Cadre tunnel', 'caches plastique', 'profliés cache', 'Protection profilé cache']);
+    const sx = T.parois?.seuilX ?? 0.30, sy = T.parois?.seuilY ?? 1.30;
+    for (const nom of objets) {
       const n = parNom.get(nom); if (!n) continue;
       const liste = []; n.traverse((m) => { if (m.isMesh) liste.push(m); });
       for (const m of liste) {
         const o = deformables.find((x) => x.mesh === m); if (!o) continue;
-        let m2 = null;
-        if (objetsCoupe.has(nom)) {
-          const g = m.geometry, index = g.index ? g.index.array : null;
-          const nTri = (index ? index.length : g.attributes.position.count) / 3;
-          const cote = [], reste = [];
-          for (let t = 0; t < nTri; t++) {
-            let cx = 0;
-            for (let c = 0; c < 3; c++) { const vi = index ? index[t * 3 + c] : t * 3 + c; cx += o.monde[vi * 3]; }
-            (coteCoupe * cx / 3 > seuil ? cote : reste).push(...[0, 1, 2].map((c) => (index ? index[t * 3 + c] : t * 3 + c)));
-          }
-          if (cote.length) {
-            const g2 = g.clone(); g2.setIndex(cote);
-            g.setIndex(reste);
-            m2 = new THREE.Mesh(g2, m.material);
-            m2.matrixAutoUpdate = false; m2.matrix.copy(m.matrix);
-            m.parent.add(m2);
-            deformables.push({ mesh: m2, monde: o.monde, rigide: false, centre: o.centre, inv: o.inv });
-            m2.castShadow = true; m2.receiveShadow = true;
-            materiauxPropres(m2, true);
-          }
+        const g = m.geometry, index = g.index ? g.index.array : null;
+        const nTri = (index ? index.length : g.attributes.position.count) / 3;
+        const groupes = { px: [], nx: [], dessus: [], reste: [] };
+        for (let t = 0; t < nTri; t++) {
+          let cx = 0, cy = 0;
+          const ids = [0, 1, 2].map((c) => (index ? index[t * 3 + c] : t * 3 + c));
+          for (const vi of ids) { cx += o.monde[vi * 3]; cy += o.monde[vi * 3 + 1]; }
+          cx /= 3; cy /= 3;
+          (cx > sx ? groupes.px : cx < -sx ? groupes.nx : cy > sy ? groupes.dessus : groupes.reste).push(...ids);
         }
-        if (objetsCarcasse.has(nom) || m2) materiauxPropres(m, false);
+        let premier = true;
+        for (const [k, ids] of Object.entries(groupes)) {
+          if (!ids.length) continue;
+          let mesh = m;
+          if (premier) { g.setIndex(ids); premier = false; }
+          else {
+            const g2 = g.clone(); g2.setIndex(ids);
+            mesh = new THREE.Mesh(g2, m.material);
+            mesh.matrixAutoUpdate = false; mesh.matrix.copy(m.matrix);
+            mesh.castShadow = mesh.receiveShadow = true;
+            m.parent.add(mesh);
+            deformables.push({ mesh, monde: o.monde, rigide: false, centre: o.centre, inv: o.inv });
+          }
+          const mats = [].concat(mesh.material).map((x) => { const c = x.clone(); parois[k].push({ mat: c, transparentInit: c.transparent }); return c; });
+          mesh.material = mats.length === 1 ? mats[0] : mats;
+        }
       }
     }
   }
-  // Opacité des panneaux : vue standard (vues.<vueInitiale>.opacitePanneaux), point ouvert (points[i].opacitePanneaux,
-  // sinon la vue standard), lecture (vues.lecture.opaciteCoteCamera pour la paroi côté caméra, vues.lecture.opacitePanneaux
-  // pour les autres panneaux). Toutes réglables dans l'éditeur.
+  // Opacités : vue standard (vues.<vueInitiale>.opacitePanneaux, toutes les parois) ; point ouvert
+  // (points[i].opacitePanneaux, parois côté caméra seulement) ; lecture (vues.lecture.opaciteCoteCamera côté caméra,
+  // vues.lecture.opacitePanneaux pour les autres). Tout se règle dans l'éditeur.
   const nombre = (x) => (x !== undefined && x !== null && x !== '' && Number.isFinite(+x) ? clamp(+x, 0, 1) : undefined);
-  const opac = { autres: 1, cote: 1 };
   function majOpacites(dt) {
+    const d = dims, c = camera.position;
+    const devant = { px: c.x > 0.44 + d.dX / 2, nx: c.x < -(0.44 + d.dX / 2), dessus: c.y > 1.40 + d.dZ, reste: false };
     const standard = nombre(config.vues?.[config.vueInitiale]?.opacitePanneaux) ?? 1;
     const p = v.etat.point ? config.points.find((x) => x.id === v.etat.point) : null;
-    let cibleAutres, cibleCote;
-    if (coupe.cible) {   // lecture en cours
+    let coteCam, autres;
+    if (coupe.cible) {
       const L = config.vues?.lecture ?? {};
-      cibleAutres = nombre(L.opacitePanneaux) ?? standard;
-      cibleCote = nombre(L.opaciteCoteCamera) ?? nombre(T.coupe?.opacite) ?? 0.12;
-    } else {
-      cibleAutres = cibleCote = (p ? nombre(p.opacitePanneaux ?? p.opaciteCarcasse) : undefined) ?? standard;
-    }
+      coteCam = nombre(L.opaciteCoteCamera) ?? nombre(T.coupe?.opacite) ?? 0.12;
+      autres = nombre(L.opacitePanneaux) ?? 1;
+    } else if (p) {
+      coteCam = nombre(p.opacitePanneaux ?? p.opaciteCarcasse) ?? 1;
+      autres = 1;
+    } else coteCam = autres = standard;
     const k = Math.min(1, dt * 4);
-    opac.autres += (cibleAutres - opac.autres) * k;
-    opac.cote += (cibleCote - opac.cote) * k;
-    for (const e of carcasse.mats) {
-      const op = e.cote ? opac.cote : opac.autres;
-      const tr = op < 0.995 || e.transparentInit;
-      if (e.mat.transparent !== tr) { e.mat.transparent = tr; e.mat.depthWrite = !tr; e.mat.needsUpdate = true; }
-      e.mat.opacity = op;
-      e.mat.visible = op > 0.004;
+    for (const [g, liste] of Object.entries(parois)) {
+      opac[g] += ((devant[g] ? coteCam : autres) - opac[g]) * k;
+      const op = opac[g];
+      for (const e of liste) {
+        const tr = op < 0.995 || e.transparentInit;
+        if (e.mat.transparent !== tr) { e.mat.transparent = tr; e.mat.depthWrite = !tr; e.mat.needsUpdate = true; }
+        e.mat.opacity = op;
+        e.mat.visible = op > 0.004;
+      }
     }
   }
+
 
 
   // ------------------------------------------------------------------------------------------------

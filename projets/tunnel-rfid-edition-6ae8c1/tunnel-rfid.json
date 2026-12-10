@@ -19,14 +19,6 @@
       "H": 0.25
     },
     "vitesse": 0.35,
-    "coupe": {
-      "objets": [
-        "Cadre tunnel"
-      ],
-      "cote": -1,
-      "seuilX": 0.3,
-      "opacite": 0.12
-    },
     "cameraLecture": {
       "azimut": -0.95,
       "ouverture": 0.65,
@@ -44,6 +36,10 @@
         "profliés cache",
         "Protection profilé cache"
       ]
+    },
+    "parois": {
+      "seuilX": 0.3,
+      "seuilY": 1.3
     }
   },
   "cotes": {
@@ -277,17 +273,16 @@
     "client": "projets/tunnel-rfid/tunnel-rfid.json",
     "edition": "projets/tunnel-rfid-edition-6ae8c1/tunnel-rfid.json"
   },
-  "version": "9",
+  "version": "10",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",
-      "libelle": "Opacité des panneaux",
+      "libelle": "Opacité côté caméra",
       "min": 0,
       "max": 1,
       "pas": 0.01,
       "defaut": 1,
-      "heriteDe": "vues.generale.opacitePanneaux",
-      "aide": "Panneaux et caches du tunnel quand ce point est ouvert (1 = opaques, 0 = invisibles). Modifier la valeur ouvre le point pour voir l'effet ; sans réglage, le point reprend l'opacité de la vue standard."
+      "aide": "Parois du tunnel situées entre la caméra et l'intérieur, quand ce point est ouvert (1 = opaques, 0 = invisibles). Les parois du fond restent opaques. Modifier la valeur ouvre le point."
     }
   ],
   "vuesEditables": [

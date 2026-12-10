@@ -976,7 +976,7 @@ async function ouvrirSiDemande() {
   if (reglagesOuverts || !reglagesDemandes()) return;
   reglagesOuverts = true;
   if (!(await peutRegler())) { reglagesOuverts = false; return; }
-  const { ouvrirReglages } = await import('./reglages.js');
+  const { ouvrirReglages } = await import(`./reglages.js${config.version ? `?v=${encodeURIComponent(config.version)}` : ''}`);   // version : pas d'éditeur périmé en cache
   ouvrirReglages({ rendu, camera, controls, canvas, stage, config });
 }
 window.addEventListener('hashchange', ouvrirSiDemande);

@@ -172,8 +172,9 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
         <p class="sous-titre">Vue caméra</p>
         <label class="ligne">Vue <select id="rg-pt-vue"></select></label>
         <label class="ligne">Bloquer <span><input type="checkbox" id="rg-pt-bloquee"> caméra figée sur cette vue</span></label>
-        <div class="boutons"><button id="rg-pt-pivot" class="principal">Définir la vue : cliquer le pivot</button><button id="rg-pt-apercu">Aperçu</button></div>
-        <p class="aide">Cadre la vue à la souris, clique « Définir la vue », puis clique sur le modèle : le point cliqué devient le pivot de la caméra, qui garde sa position actuelle. Échap annule.</p>
+        <div class="boutons"><button id="rg-pt-actuelle" class="principal">Utiliser la vue actuelle</button><button id="rg-pt-apercu">Aperçu</button></div>
+        <div class="boutons"><button id="rg-pt-pivot">Définir le pivot : cliquer le modèle</button></div>
+        <p class="aide">Cadre la vue à la souris (clic droit pour déplacer le pivot), puis « Utiliser la vue actuelle ». Ou « Définir le pivot » puis clic sur le modèle : le point cliqué devient le pivot, la caméra garde sa position. Échap annule.</p>
         <label class="ligne">Effets <input type="text" data-pt="effets" placeholder="vigneOpaque, niveau:rognage"></label>
         <p class="aide" id="rg-pt-effets"></p>
         <div id="rg-pt-champs"></div>
@@ -1099,6 +1100,15 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     if (p.vue) V?.allerVue?.(p.vue, false, !!p.vueBloquee, 'point');
   });
   $('#rg-pt-pivot').addEventListener('click', () => modeCanvas(modeClic === 'pivot' ? null : 'pivot'));
+  $('#rg-pt-actuelle').addEventListener('click', () => {
+    const p = pointCourant();
+    if (!p) return;
+    const b = V?.vueBrute?.({ position: camera.position.clone(), cible: controls.target.clone() }) ?? { position: camera.position, cible: controls.target };
+    p.vue = { position: arrondi(b.position), cible: arrondi(b.cible) };
+    sauverPts(false);
+    if (V?.etat?.point !== p.id) V?.activerPoint?.(p.id);
+    statutPt('Vue du point enregistrée : position et pivot actuels de la caméra.');
+  });
   $('#rg-pt-bloquee').addEventListener('change', (e) => {
     const p = pointCourant();
     if (!p) return;
