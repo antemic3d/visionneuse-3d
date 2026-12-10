@@ -73,7 +73,12 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       rendu.appliquer(b.rendu);
       if (Array.isArray(b.variantes)) { config.variantes = b.variantes; config.varianteActive = b.varianteActive; config.varianteCourante = b.varianteCourante; }
     }
-    if (Array.isArray(b?.points)) { config.points = b.points; window.visionneuse?.construirePoints?.(); }
+    if (Array.isArray(b?.points)) {
+      // un brouillon ancien ne connaît pas les champs ajoutés depuis au JSON : on les reprend du JSON
+      const duJson = new Map((config.points ?? []).map((x) => [x.id, x]));
+      for (const q of b.points) for (const [k, val] of Object.entries(duJson.get(q.id) ?? {})) if (!(k in q)) q[k] = structuredClone(val);
+      config.points = b.points; window.visionneuse?.construirePoints?.();
+    }
     if (b?.vueMesures) config.vueMesures = b.vueMesures;
     if (b?.vues && typeof b.vues === 'object') config.vues = { ...(config.vues ?? {}), ...b.vues };   // caméras modifiées dans l'éditeur
   } catch { /* stockage indisponible */ }
@@ -1221,7 +1226,25 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       d.className = 'vue-mesure';
       d.innerHTML = `<p class="sous-titre"></p>
         <div class="boutons"><button class="principal" data-cam-def>Utiliser la vue actuelle</button><button data-cam-apercu>Aperçu</button></div>
-        <label class="ligne">Figer <span><input type="checkbox" data-cam-fige> caméra immobile</span></label>`;
+        <label class="ligne">Figer <span><input type="checkbox" data-cam-fige> caméra immobile</span></label>
+        ${(c.champs ?? []).map((ch) => `<label><span></span> <input type="range" data-cam-num="${ch.cle}" min="${ch.min ?? 0}" max="${ch.max ?? 1}" step="${ch.pas ?? 0.01}"><input type="text" class="saisie" inputmode="decimal" data-cam-num="${ch.cle}" aria-label="Valeur"></label>`).join('')}`;
+      (c.champs ?? []).forEach((ch, n) => {
+        const lab = d.querySelectorAll('label:not(.ligne)')[n];
+        lab.firstChild.textContent = ch.libelle ?? ch.cle;
+        for (const i of lab.querySelectorAll('input')) i.value = config.vues?.[c.id]?.[ch.cle] ?? ch.defaut ?? '';
+      });
+      d.addEventListener('input', (e) => {
+        const i = e.target, cle = i.dataset?.camNum;
+        if (!cle) return;
+        const ch = c.champs.find((x) => x.cle === cle);
+        const n = parseFloat(String(i.value).replace(',', '.'));
+        if (!Number.isFinite(n)) return;
+        const val = Math.min(ch.max ?? Infinity, Math.max(ch.min ?? -Infinity, n));
+        config.vues ??= {};
+        config.vues[c.id] = { ...(config.vues[c.id] ?? {}), [cle]: val };
+        for (const j of d.querySelectorAll(`[data-cam-num="${cle}"]`)) if (j !== i) j.value = val;
+        sauver();
+      });
       d.querySelector('.sous-titre').textContent = c.libelle ?? c.id;
       const fige = d.querySelector('[data-cam-fige]');
       fige.checked = config.vues?.[c.id]?.bloquee === true;

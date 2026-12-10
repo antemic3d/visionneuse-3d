@@ -275,6 +275,46 @@ export async function demarrer(v) {
     if (m.material.length === 1) m.material = m.material[0];
     m.castShadow = m.receiveShadow = true;
   });
+  // Habillage (étiquettes, scotch) : hors du nœud du carton pour ne pas suivre son échelle.
+  // Étiquettes à taille fixe posées sur les grandes faces ; scotch de 5 cm reconstruit à la longueur du carton.
+  scene.updateMatrixWorld(true);
+  const habillage = new THREE.Group(); scene.add(habillage);
+  const origineCarton = carton.getWorldPosition(new THREE.Vector3());
+  function extraire(nom) {
+    const m = parNom.get(nom); if (!m?.isMesh) return null;
+    const g = geometrieMonde(m); g.translate(-origineCarton.x, -origineCarton.y, -origineCarton.z);
+    g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -c.z);
+    const mesh = new THREE.Mesh(g, m.material); mesh.castShadow = mesh.receiveShadow = true;
+    m.parent.remove(m); habillage.add(mesh);
+    return { mesh, centre: c };
+  }
+  const etiquettes = ['Carton etiquette D', 'Carton etiquette G'].map(extraire).filter(Boolean);
+  const scotch = (() => { const m = parNom.get('Carton scotch'); if (!m?.isMesh) return null; const mat = m.material; m.parent.remove(m);
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat); mesh.castShadow = true; habillage.add(mesh); return mesh; })();
+  function poserHabillage() {
+    const { L, W, H } = contenant;
+    for (const e of etiquettes) {
+      const k = clamp(Math.min((H - 0.03) / 0.10, (L - 0.03) / 0.15), 0.2, 1);   // réduite seulement si la face est trop petite
+      e.mesh.scale.setScalar(k);
+      e.mesh.position.set(Math.sign(e.centre.x) * (W / 2 + 0.0006), clamp(e.centre.y, -H / 2 + 0.06 * k, H / 2 - 0.06 * k), 0);
+    }
+    if (scotch) {
+      const t = 0.0006, lw = 0.025, rabat = Math.min(0.07, H * 0.4);
+      const chemin = [[L / 2 + t, H / 2 - rabat], [L / 2 + t, H / 2 + t], [-L / 2 - t, H / 2 + t], [-L / 2 - t, H / 2 - rabat]];
+      const pos = [], uv = [], idx = [];
+      let acc = 0;
+      chemin.forEach(([z, y], i) => {
+        if (i) acc += Math.hypot(z - chemin[i - 1][0], y - chemin[i - 1][1]);
+        for (const x of [-lw, lw]) { pos.push(x, y, z); uv.push((x + lw) / (2 * lw), acc / 0.2); }
+      });
+      for (let i = 0; i < 3; i++) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      scotch.geometry.dispose(); scotch.geometry = g;
+    }
+  }
   function opaciteCarton(o) {
     for (const m of matsCarton) {
       const tr = o < 0.999;
@@ -282,6 +322,7 @@ export async function demarrer(v) {
       m.opacity = o;
     }
     carton.visible = o > 0.003;
+    habillage.visible = carton.visible;
   }
 
   // ------------------------------------------------------------------------------------------------
@@ -354,7 +395,7 @@ export async function demarrer(v) {
   // (p.opaciteCarcasse) ; la coupe (côté caméra pendant la lecture) s'y ajoute pour les faces de ce côté.
   const coupe = { cible: 0, valeur: 0 };
   const carcasse = { cible: 1, valeur: 1, mats: [] };   // { mat, cote }
-  const objetsCarcasse = new Set(T.carcasse?.objets ?? ['Cadre tunnel', 'caches plastique', 'profliés cache', 'Protection profilé cache']);
+  const objetsCarcasse = new Set((T.panneaux ?? T.carcasse)?.objets ?? ['Cadre tunnel', 'caches plastique', 'profliés cache', 'Protection profilé cache']);
   const objetsCoupe = new Set(T.coupe?.objets ?? ['Cadre tunnel']);
   function materiauxPropres(m, cote) {
     const mats = [].concat(m.material).map((x) => { const c = x.clone(); carcasse.mats.push({ mat: c, cote, transparentInit: c.transparent }); return c; });
@@ -394,11 +435,13 @@ export async function demarrer(v) {
   }
   function majOpacites(dt) {
     const p = v.etat.point ? config.points.find((x) => x.id === v.etat.point) : null;
-    carcasse.cible = p && Number.isFinite(+p.opaciteCarcasse) ? clamp(+p.opaciteCarcasse, 0, 1) : 1;
+    const op = p?.opacitePanneaux ?? p?.opaciteCarcasse;   // ancien nom accepté
+    carcasse.cible = op !== undefined && op !== null && op !== '' && Number.isFinite(+op) ? clamp(+op, 0, 1) : 1;
     const k = Math.min(1, dt * 4);
     coupe.valeur += (coupe.cible - coupe.valeur) * k;
     carcasse.valeur += (carcasse.cible - carcasse.valeur) * k;
-    const opCoupe = 1 - coupe.valeur * (1 - (T.coupe?.opacite ?? 0.12));
+    const opLecture = config.vues?.lecture?.opacitePanneaux ?? T.coupe?.opacite ?? 0.12;   // réglable : Caméras du projet
+    const opCoupe = 1 - coupe.valeur * (1 - clamp(+opLecture, 0, 1));
     for (const e of carcasse.mats) {
       const op = Math.min(carcasse.valeur, e.cote ? opCoupe : 1);
       const tr = op < 0.995 || e.transparentInit;
@@ -498,6 +541,7 @@ export async function demarrer(v) {
     construireRideaux(dims);
     construirePieds(dims);
     carton.scale.set(contenant.W / CARTON0.W, contenant.H / CARTON0.H, contenant.L / CARTON0.L);
+    poserHabillage();
     bornesLecture();
     arreterLecture(true);
     const bb = construireCotes();
@@ -508,6 +552,7 @@ export async function demarrer(v) {
   function poserCarton(yv) {
     const y = Math.min(yv, lecture.y1);
     carton.position.set(0, Z_ROULEAU + contenant.H / 2, -y);
+    habillage.position.copy(carton.position);
     const debutFondu = lecture.yc + contenant.L / 2 + 0.05;
     opaciteCarton(1 - clamp((yv - debutFondu) / Math.max(0.01, lecture.y1 + 0.8 * vitesse - debutFondu), 0, 1));
     poserRouleaux(-(y - lecture.y0) / ROULEAU.r);
@@ -523,19 +568,34 @@ export async function demarrer(v) {
   panneau.innerHTML = `
     <h3>Dimensions du contenant</h3>
     <div class="tunnel-champs">
-      <label>Longueur<input type="number" data-k="L" step="1" inputmode="numeric"><span>cm</span></label>
-      <label>Largeur<input type="number" data-k="W" step="1" inputmode="numeric"><span>cm</span></label>
-      <label>Hauteur<input type="number" data-k="H" step="1" inputmode="numeric"><span>cm</span></label>
+      <label>Longueur<input type="number" data-k="L" step="1" inputmode="numeric"><span>cm</span><input type="range" class="tunnel-curseur" data-k="L" step="1" aria-label="Longueur"></label>
+      <label>Largeur<input type="number" data-k="W" step="1" inputmode="numeric"><span>cm</span><input type="range" class="tunnel-curseur" data-k="W" step="1" aria-label="Largeur"></label>
+      <label>Hauteur<input type="number" data-k="H" step="1" inputmode="numeric"><span>cm</span><input type="range" class="tunnel-curseur" data-k="H" step="1" aria-label="Hauteur"></label>
     </div>
     <p class="tunnel-resume" aria-live="polite"></p>
     <button class="tunnel-lancer" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Lancer la lecture</span></button>`;
   document.querySelector('.scene').append(panneau);
-  const champs = [...panneau.querySelectorAll('input')];
+  const champs = [...panneau.querySelectorAll('input[type=number]')];
+  const curseurs = [...panneau.querySelectorAll('input.tunnel-curseur')];
   for (const c of champs) {
     const [a, b] = limites[c.dataset.k];
     c.min = Math.round(a * 100); c.max = Math.round(b * 100);
     c.value = Math.round(contenant[c.dataset.k] * 100);
     c.title = `${c.min} à ${c.max} cm`;
+  }
+  for (const c of curseurs) {
+    const [a, b] = limites[c.dataset.k];
+    c.min = Math.round(a * 100); c.max = Math.round(b * 100); c.value = Math.round(contenant[c.dataset.k] * 100);
+  }
+  // glisser : le tunnel suit le curseur (au plus une reconstruction par image)
+  let enAttente = false;
+  for (const c of curseurs) {
+    c.addEventListener('input', () => {
+      panneau.querySelector(`input[type=number][data-k="${c.dataset.k}"]`).value = c.value;
+      if (enAttente) return;
+      enAttente = true;
+      requestAnimationFrame(() => { enAttente = false; lireChamps(); });
+    });
   }
   let minuterie = null;
   function lireChamps() {
@@ -552,6 +612,7 @@ export async function demarrer(v) {
   for (const c of champs) {
     c.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(lireChamps, 450); });
     c.addEventListener('change', () => { clearTimeout(minuterie); lireChamps(); c.value = Math.round(contenant[c.dataset.k] * 100); });
+    c.addEventListener('input', () => { const r = panneau.querySelector(`input.tunnel-curseur[data-k="${c.dataset.k}"]`); if (r && c.value !== '') r.value = c.value; });
   }
   const resume = panneau.querySelector('.tunnel-resume');
   function majResume() {

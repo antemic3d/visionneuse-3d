@@ -37,7 +37,7 @@
       "intervalleEmission": 0.75,
       "reponseToutesLes": 4
     },
-    "carcasse": {
+    "panneaux": {
       "objets": [
         "Cadre tunnel",
         "caches plastique",
@@ -70,7 +70,7 @@
       "effets": [],
       "vue": "lecteur",
       "etat": "tous",
-      "opaciteCarcasse": 0.2
+      "opacitePanneaux": 0.2
     },
     {
       "id": "antennes",
@@ -88,7 +88,7 @@
       "effets": [],
       "vue": "lecteur",
       "etat": "tous",
-      "opaciteCarcasse": 0.2
+      "opacitePanneaux": 0.2
     },
     {
       "id": "ihm",
@@ -184,7 +184,8 @@
         1.0,
         -0.15
       ],
-      "bloquee": false
+      "bloquee": false,
+      "opacitePanneaux": 0.12
     },
     "entree": {
       "libelle": "Entrée",
@@ -261,22 +262,32 @@
     "coffret"
   ],
   "vueInitiale": "generale",
-  "version": "7",
+  "version": "8",
   "champsPoints": [
     {
-      "cle": "opaciteCarcasse",
-      "libelle": "Opacité de la carcasse",
+      "cle": "opacitePanneaux",
+      "libelle": "Opacité des panneaux",
       "min": 0,
       "max": 1,
       "pas": 0.01,
       "defaut": 1,
-      "aide": "Transparence des panneaux et caches du tunnel quand ce point est ouvert (1 = opaque, 0 = invisible)."
+      "aide": "Transparence des panneaux et caches du tunnel quand ce point est ouvert (1 = opaques, 0 = invisibles)."
     }
   ],
   "vuesEditables": [
     {
       "id": "lecture",
-      "libelle": "Caméra de la lecture"
+      "libelle": "Caméra de la lecture",
+      "champs": [
+        {
+          "cle": "opacitePanneaux",
+          "libelle": "Opacité des panneaux",
+          "min": 0,
+          "max": 1,
+          "pas": 0.01,
+          "defaut": 0.12
+        }
+      ]
     }
   ]
 }

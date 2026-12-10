@@ -42,3 +42,7 @@
 @media (max-width: 720px) {
   .tunnel-ecran { top: calc(var(--marge) + 48px); bottom: auto; width: 87vw; }
 }
+
+/* Curseurs sous les dimensions */
+.tunnel-champs .tunnel-curseur { width: 100%; margin: 4px 0 0; accent-color: var(--accent); height: 18px; }
+.tunnel-champs label span { bottom: 30px; }

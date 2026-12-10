@@ -214,3 +214,7 @@ recale les vues), « Figer » écrit `vues.<id>.bloquee`. Le module du projet ut
 
 Fond : `rendu.hdri.fond` accepte `"ciel"` (dégradé du thème), `"couleur"` (teinte `rendu.couleurFond`) ou `"hdri"`.
 L'éditeur masque les réglages de toile quand le GLB n'a pas d'animation, et ceux de la vigne quand aucun rôle « vigne… » n'existe.
+
+Une entrée de `vuesEditables` peut porter `"champs": [{ "cle", "libelle", "min", "max", "pas", "defaut" }]` : des curseurs
+sous la caméra, écrits dans `vues.<id>.<cle>` (tunnel RFID : `vues.lecture.opacitePanneaux`, opacité de la paroi côté caméra).
+Quand l'éditeur reprend un brouillon, les champs absents du brouillon sont repris du JSON.
