@@ -67,6 +67,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
 
   // brouillon gardé dans ce navigateur (par projet) : rendu en cours + ambiances
   const cleProjet = `${CLE}:${window.visionneuse?.configUrl || location.pathname}`;
+  const pointsDuJson = structuredClone(config.points ?? []);   // points du JSON, avant reprise du brouillon
   try {
     const b = JSON.parse(localStorage.getItem(cleProjet) || 'null');
     if (b?.rendu) {
@@ -74,10 +75,23 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (Array.isArray(b.variantes)) { config.variantes = b.variantes; config.varianteActive = b.varianteActive; config.varianteCourante = b.varianteCourante; }
     }
     if (Array.isArray(b?.points)) {
-      // un brouillon ancien ne connaît pas les champs ajoutés depuis au JSON : on les reprend du JSON
+      // Fusion à trois voies : brouillon (modifs de l'éditeur), JSON actuel, JSON d'origine du brouillon (b.basePoints).
+      // Un champ changé dans le JSON depuis le brouillon prend la valeur du JSON ; un champ modifié dans l'éditeur garde
+      // la sienne ; un champ absent du brouillon est repris du JSON. Brouillon ancien (sans base) d'une autre version :
+      // ses points sont ignorés, le JSON fait foi.
       const duJson = new Map((config.points ?? []).map((x) => [x.id, x]));
-      for (const q of b.points) for (const [k, val] of Object.entries(duJson.get(q.id) ?? {})) if (!(k in q)) q[k] = structuredClone(val);
-      config.points = b.points; window.visionneuse?.construirePoints?.();
+      const base = new Map((b.basePoints ?? []).map((x) => [x.id, x]));
+      const memeVersion = (b.version ?? null) === (config.version ?? null);
+      if (memeVersion || b.basePoints) {
+        for (const q of b.points) {
+          const j = duJson.get(q.id), o = base.get(q.id);
+          for (const [k, val] of Object.entries(j ?? {})) {
+            const changeDansJson = o && JSON.stringify(o[k]) !== JSON.stringify(val);
+            if (!(k in q) || changeDansJson) q[k] = structuredClone(val);
+          }
+        }
+        config.points = b.points; window.visionneuse?.construirePoints?.();
+      }
     }
     if (b?.vueMesures) config.vueMesures = b.vueMesures;
     // caméras modifiées dans l'éditeur : reprises seulement si le brouillon vient de la même version du projet
@@ -87,6 +101,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     }
   } catch { /* stockage indisponible */ }
 
+  const basePoints = structuredClone(pointsDuJson);
   // historique : chaque modification validée est mémorisée (Annuler / Rétablir, Ctrl+Z / Ctrl+Y)
   const hist = { pile: [], i: -1, minuteur: null };
   const instantane = () => JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null });
@@ -104,7 +119,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   }
   const sauver = (avecHisto = true) => {
     try {
-      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null, version: config.version ?? null }));
+      localStorage.setItem(cleProjet, JSON.stringify({ rendu: rendu.exporter(), variantes: config.variantes ?? [], varianteActive: config.varianteActive ?? null, varianteCourante: config.varianteCourante ?? null, points: config.points ?? [], vueMesures: config.vueMesures ?? null, vues: config.vues ?? null, version: config.version ?? null, basePoints }));
     } catch { /* */ }
     if (avecHisto) memoriser();
   };

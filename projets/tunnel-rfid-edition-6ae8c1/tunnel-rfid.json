@@ -43,7 +43,8 @@
     },
     "logo": {
       "materiau": "tunnel noir et blanc"
-    }
+    },
+    "doublerAntennes": false
   },
   "cotes": {
     "ferme": []
@@ -75,7 +76,7 @@
       "id": "antennes",
       "court": "Antennes UHF",
       "titre": "Antennes UHF de part et d'autre",
-      "texte": "Une antenne de chaque côté du passage couvre tout le volume du colis. Quand la hauteur du tunnel double, une seconde antenne s'ajoute de chaque côté pour garder une lecture complète.",
+      "texte": "Une antenne UHF de chaque côté du passage couvre tout le volume du colis : les étiquettes sont lues quelle que soit leur position dans le carton.",
       "ancre": {
         "point": [
           0.37,
@@ -127,17 +128,16 @@
       "id": "mobilite",
       "court": "Mobilité",
       "titre": "Tunnel mobile sur roulettes",
-      "texte": "Monté sur roulettes, avec son coffret électrique embarqué, le tunnel se déplace d'un poste à l'autre dans l'entreprise et se met en service là où vous en avez besoin.",
+      "texte": "Monté sur quatre roulettes, le tunnel se déplace d'un poste à l'autre dans l'entreprise et se met en service là où vous en avez besoin.",
       "ancre": {
         "point": [
-          0.47,
-          0.49,
-          0.39
-        ],
-        "objet": "Coffret"
+          0.45,
+          0.13,
+          0.7
+        ]
       },
       "effets": [],
-      "vue": "coffret",
+      "vue": "roulettes",
       "etat": "tous"
     },
     {
@@ -227,19 +227,6 @@
         0.8
       ]
     },
-    "coffret": {
-      "libelle": "Coffret et roulettes",
-      "position": [
-        2.235,
-        0.84,
-        1.5
-      ],
-      "cible": [
-        0.35,
-        0.45,
-        0.2
-      ]
-    },
     "mesures": {
       "libelle": "Dimensions",
       "position": [
@@ -252,6 +239,19 @@
         0.7,
         0
       ]
+    },
+    "roulettes": {
+      "libelle": "Roulettes",
+      "position": [
+        1.75,
+        0.75,
+        1.95
+      ],
+      "cible": [
+        0.4,
+        0.15,
+        0.55
+      ]
     }
   },
   "barreVues": [
@@ -260,7 +260,7 @@
     "entree",
     "lecteur",
     "ecran",
-    "coffret"
+    "roulettes"
   ],
   "vueInitiale": "generale",
   "export": {
@@ -276,7 +276,7 @@
     "client": "projets/tunnel-rfid/tunnel-rfid.json",
     "edition": "projets/tunnel-rfid-edition-6ae8c1/tunnel-rfid.json"
   },
-  "version": "12",
+  "version": "13",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",

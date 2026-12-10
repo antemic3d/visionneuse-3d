@@ -609,6 +609,7 @@ export async function demarrer(v) {
   // 12. Assemblage
   // ------------------------------------------------------------------------------------------------
   let dims = dimensionsTunnel(contenant);
+  if (!T.doublerAntennes) dims.nAnt = 1;
   const lecture = { active: false, t: 0, fin: 0, y0: 0, y1: 0, lus: 0, phase: 'attente', tEmission: 0, termine: false };
   function bornesLecture() {
     const d = dims, L = contenant.L;
@@ -619,6 +620,7 @@ export async function demarrer(v) {
   }
   function assembler() {
     dims = dimensionsTunnel(contenant);
+    if (!T.doublerAntennes) dims.nAnt = 1;   // une antenne par côté (doublement désactivé par défaut)
     appliquerZones(dims);
     scene.updateMatrixWorld(true);
     majLogos();
