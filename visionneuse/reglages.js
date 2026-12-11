@@ -654,7 +654,11 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
   const pub = config.publication;
   // deux destinations : dépôt GitHub (démo ANTEMIC, jeton) ou site du client (module d'édition, mot de passe)
   const surSite = !!pub?.serveur;
-  const CLE_JETON = surSite ? `visionneuse-mdp:${location.host}` : 'visionneuse-jeton-github';
+  // un jeton par dépôt : plusieurs démos servies depuis le même site (antemic3d.github.io) ne partagent pas leur jeton
+  const CLE_JETON = surSite ? `visionneuse-mdp:${location.host}` : `visionneuse-jeton-github:${pub?.depot ?? ''}`;
+  if (!surSite && pub?.depot === 'antemic3d/visionneuse-3d') {   // reprise du jeton enregistré avant le rangement par dépôt
+    try { const ancien = localStorage.getItem('visionneuse-jeton-github'); if (ancien && !localStorage.getItem(CLE_JETON)) localStorage.setItem(CLE_JETON, ancien); } catch { /* */ }
+  }
   $('#rg-pub').hidden = !(pub?.depot || surSite);
   if (surSite) {
     $('#rg-pub-titre').textContent = 'Site';
