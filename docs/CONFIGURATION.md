@@ -200,7 +200,7 @@ après la mise en place de la scène et avant le premier cadrage. Le module expo
   (utile quand le produit change de taille).
 
 Dans la version d'édition, `export.module` donne le chemin du module dans le JSON client.
-Exemple complet : `projets/tunnel-rfid/` (CIPAM, tunnel de lecture RFID à dimensions réglables).
+Exemple complet : dépôt `antemic3d/cipam-tunnel-rfid`, dossier `projets/tunnel-rfid/` (CIPAM, tunnel de lecture RFID à dimensions réglables).
 
 `"version": "3"` est ajouté à l'adresse du module et du thème (`?v=3`) : changer cette valeur à chaque mise à jour du
 module ou du thème, sinon un navigateur peut garder l'ancien script en cache alors que le JSON, lui, est relu.

@@ -940,7 +940,7 @@
     },
     "tunnel": {
       "type": "object",
-      "description": "Réglages du module du tunnel RFID (projets/tunnel-rfid/tunnel.js)"
+      "description": "Réglages du module du tunnel RFID (dépôt antemic3d/cipam-tunnel-rfid, projets/tunnel-rfid/tunnel.js)"
     },
     "version": {
       "type": "string",
