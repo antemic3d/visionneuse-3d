@@ -467,6 +467,10 @@
       "echelle": 1.5,
       "relief": 2.5
     },
+    "tissu": {
+      "echelle": 17,
+      "relief": 0.55
+    },
     "niveaux": {
       "rognage": {
         "coteCouleur": "#325912",
@@ -529,11 +533,7 @@
         ],
         "ombre": false
       }
-    ],
-    "tissu": {
-      "echelle": 14,
-      "relief": 1.2
-    }
+    ]
   },
   "variantes": [
     {
@@ -597,8 +597,12 @@
           "largeurX": 0.075
         },
         "sol": {
-          "echelle": 2.4,
+          "echelle": 1.5,
           "relief": 2.5
+        },
+        "tissu": {
+          "echelle": 17,
+          "relief": 0.55
         },
         "niveaux": {
           "rognage": {
@@ -641,11 +645,11 @@
             "nom": "Soleil",
             "type": "soleil",
             "couleur": "#ffffff",
-            "intensite": 1.6,
+            "intensite": 1.75,
             "position": [
-              -3,
-              6,
-              4
+              2.27,
+              2.886,
+              3.603
             ],
             "ombre": true
           },
