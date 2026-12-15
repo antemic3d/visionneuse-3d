@@ -837,11 +837,18 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       b.disabled = true;
       $('#rg-statut').textContent = surSite ? 'Enregistrement sur le site…' : 'Publication sur la démo client…';
       try {
+        // ce qui est à l'écran est ce qui est publié : l'ambiance affichée reprend lumières et couleurs actuelles
+        // (sinon le lien client, qui s'ouvre sur une ambiance, garderait ses anciennes valeurs)
+        const courante = config.variantes?.find((v) => v.id === config.varianteCourante);
+        if (courante) { courante.rendu = rendu.exporter(); sauver(); remplirAmbiances(); }
+        const active = config.variantes?.find((v) => v.id === config.varianteActive);
         const msg = 'Démo client : réglages enregistrés depuis l\u2019éditeur';
         await ecrire(jeton, pub.client, JSON.stringify(construireConfig(true), null, 2) + '\n', msg);
         if (pub.edition) await ecrire(jeton, pub.edition, JSON.stringify(construireConfig(false), null, 2) + '\n', msg);
-        $('#rg-statut').textContent = surSite ? 'Enregistré : le site est à jour (rechargez la page client pour le voir).'
-          : 'Enregistré : la démo client sera à jour dans 1 à 2 minutes.';
+        $('#rg-statut').textContent = (surSite ? 'Enregistré : le site est à jour (rechargez la page client pour le voir).'
+          : 'Enregistré : la démo client sera à jour dans 1 à 2 minutes.')
+          + (courante ? ` Ambiance « ${courante.nom} » mise à jour.` : '')
+          + (active && active !== courante ? ` Attention : le lien client s\u2019ouvre sur « ${active.nom} » (★), pas sur celle-ci.` : '');
       } catch (err) {
         $('#rg-statut').textContent = `Échec de l\u2019enregistrement : ${err.name === 'TimeoutError' ? (surSite ? 'le serveur ne répond pas' : 'GitHub ne répond pas') : err.message}.`;
       } finally { b.disabled = false; }
