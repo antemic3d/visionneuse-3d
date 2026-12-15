@@ -408,10 +408,10 @@
   "vueInitiale": "generale",
   "rendu": {
     "toneMapping": "ACESFilmic",
-    "exposition": 0.87,
-    "saturation": 1.56,
-    "contraste": 1.18,
-    "luminosite": 0.97,
+    "exposition": 0.76,
+    "saturation": 1.85,
+    "contraste": 0.82,
+    "luminosite": 1,
     "nettete": 0,
     "grain": 0,
     "vigne": {
