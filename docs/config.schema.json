@@ -788,6 +788,11 @@
               ],
               "exclusiveMinimum": 0,
               "description": "Répétitions de la texture du sol (1 = posée une fois ; null = valeur du GLB)"
+            },
+            "relief": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Intensité de la carte de normales du sol (1 = modèle)"
             }
           }
         }

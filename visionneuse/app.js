@@ -226,6 +226,9 @@ for (const mat of solMats) {
 }
 const echelleSolModele = texturesSol[0]?.repeat.x ?? 1;
 function appliquerSol(v = {}) {
+  // relief : intensité de la carte de normales (1 = celle du modèle)
+  const r = Number.isFinite(+v.relief) ? +v.relief : 1;
+  for (const mat of solMats) if (mat.normalMap) mat.normalScale.set(r, mat.normalScale.y < 0 ? -r : r);
   const e = +v.echelle > 0 ? +v.echelle : null;
   for (const { t, repeat, offset } of texturesSol) {
     if (!e) { t.repeat.copy(repeat); t.offset.copy(offset); continue; }

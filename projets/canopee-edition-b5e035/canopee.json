@@ -526,7 +526,8 @@
       }
     ],
     "sol": {
-      "echelle": 1
+      "echelle": 1,
+      "relief": 2.5
     }
   },
   "export": {

@@ -223,7 +223,8 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     </fieldset>
     <fieldset><legend>Sol</legend>
       <label>Échelle de la texture <input type="range" data-k="sol.echelle" min="0.5" max="30" step="0.1"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
-      <p class="aide">Nombre de répétitions de la texture sur le sol (1 = posée une fois ; valeur du modèle : ${(+(window.visionneuse?.echelleSolModele ?? 1)).toFixed(1)}).</p>
+      <label>Relief des cailloux <input type="range" data-k="sol.relief" min="0" max="5" step="0.05"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
+      <p class="aide">Échelle : nombre de répétitions de la texture (1 = posée une fois ; valeur du modèle : ${(+(window.visionneuse?.echelleSolModele ?? 1)).toFixed(1)}). Relief : intensité de la carte de normales (1 = celle du modèle).</p>
     </fieldset>
     <fieldset><legend>Végétation</legend>
       <label>Opacité de la vigne <input type="range" data-k="vigne.opacite" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
