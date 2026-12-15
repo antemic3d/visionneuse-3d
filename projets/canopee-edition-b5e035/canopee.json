@@ -508,11 +508,11 @@
         "nom": "Soleil",
         "type": "soleil",
         "couleur": "#ffffff",
-        "intensite": 1.6,
+        "intensite": 1.75,
         "position": [
-          -3,
-          6,
-          4
+          2.27,
+          2.886,
+          3.603
         ],
         "ombre": true
       },
