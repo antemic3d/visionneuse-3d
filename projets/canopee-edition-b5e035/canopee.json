@@ -544,9 +544,9 @@
       "nom": "Ambiance lumineuse",
       "rendu": {
         "toneMapping": "ACESFilmic",
-        "exposition": 0.75,
-        "saturation": 1.48,
-        "contraste": 0.85,
+        "exposition": 0.87,
+        "saturation": 0,
+        "contraste": 1.18,
         "luminosite": 0.97,
         "nettete": 0,
         "grain": 0,
@@ -561,19 +561,19 @@
           "taille": 13
         },
         "mesures": {
-          "epaisseur": 0.006,
+          "epaisseur": 0.007,
           "ecartementX": 0,
           "ecartementY": -0.025,
           "ecartementZ": 0,
           "opaciteVigne": 0.04,
-          "couleur": "#ef4d4de3",
-          "etiquetteFond": "#ef4d4d",
+          "couleur": "#0d0d0d",
+          "etiquetteFond": "#a45656",
           "etiquetteTexte": "#ffffff",
-          "etiquetteBordure": "#ef4d4d",
+          "etiquetteBordure": "#a45656",
           "etiquettePolice": "Geist",
           "longueurX": 0,
           "longueurY": 0,
-          "longueurZ": -0.31,
+          "longueurZ": -0.36,
           "largeurX": 0.04,
           "largeurY": 0,
           "largeurZ": 0,
@@ -583,8 +583,8 @@
           "longueurEtiquetteX": 0,
           "longueurEtiquetteY": 0.13,
           "longueurEtiquetteZ": 0,
-          "largeurEtiquetteX": -0.125,
-          "largeurEtiquetteY": 0.13,
+          "largeurEtiquetteX": 0.06,
+          "largeurEtiquetteY": 0.095,
           "largeurEtiquetteZ": 0,
           "hauteurEtiquetteX": 0.26,
           "hauteurEtiquetteY": 0,
@@ -597,9 +597,11 @@
           "longueurX": 0,
           "longueurZ": 0.37,
           "longueurEtiquetteX": 0,
-          "largeurX": 0.075,
-          "etiquetteFond": "#a45656",
-          "etiquetteBordure": "#a45656"
+          "largeurX": 0.075
+        },
+        "sol": {
+          "echelle": 2.4,
+          "relief": 2.5
         },
         "niveaux": {
           "rognage": {
@@ -635,6 +637,7 @@
           "fond": "ciel",
           "flou": 0.51
         },
+        "couleurFond": "#f4f2ec",
         "lumieres": [
           {
             "id": "soleil",
