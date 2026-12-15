@@ -242,6 +242,32 @@ function appliquerSol(v = {}) {
 rendu.surSol = appliquerSol;
 appliquerSol(rendu.etat.sol);
 
+// Toile : trame textile posée en carte de normales (config.tissu.normale, chemin relatif au JSON).
+// Elle remplace la carte de normales d'origine de la toile (rayures de baking quasi invisibles).
+// rendu.tissu.echelle = répétitions de la trame sur les UV de la toile ; rendu.tissu.relief = intensité.
+const tissuMats = config.tissu?.normale ? materiauxDe(maillages(config.tissu.role ?? 'toile')) : [];
+let texTissu = null;
+if (tissuMats.length) {
+  texTissu = await new THREE.TextureLoader().loadAsync(relatif(config.tissu.normale)).catch(() => null);
+  if (texTissu) {
+    texTissu.wrapS = texTissu.wrapT = THREE.RepeatWrapping;
+    texTissu.flipY = false;                      // convention glTF, comme les autres textures du modèle
+    texTissu.colorSpace = THREE.NoColorSpace;
+    texTissu.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    texTissu.needsUpdate = true;
+    for (const m of tissuMats) { m.normalMap = texTissu; m.needsUpdate = true; }
+  }
+}
+function appliquerTissu(v = {}) {
+  if (!texTissu) return;
+  const e = +v.echelle > 0 ? +v.echelle : 14;
+  texTissu.repeat.set(e, e);
+  const r = Number.isFinite(+v.relief) ? +v.relief : 1;
+  for (const m of tissuMats) m.normalScale.set(r, -r);
+}
+rendu.surTissu = appliquerTissu;
+appliquerTissu(rendu.etat.tissu);
+
 
 // ---------------------------------------------------------------------------
 // Repères de hauteur (config.niveaux) : un bouton d'outil par niveau
@@ -986,7 +1012,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { vueBrute: (v) => (inverserVue ? inverserVue(v) : v), majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour, echelleSolModele };
+window.visionneuse = { vueBrute: (v) => (inverserVue ? inverserVue(v) : v), majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour, echelleSolModele, aTissu: !!texTissu };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

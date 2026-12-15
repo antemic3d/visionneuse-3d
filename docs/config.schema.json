@@ -795,6 +795,20 @@
               "description": "Intensité de la carte de normales du sol (1 = modèle)"
             }
           }
+        },
+        "tissu": {
+          "type": "object",
+          "properties": {
+            "echelle": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Répétitions de la trame sur les UV de la toile"
+            },
+            "relief": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -815,6 +829,9 @@
           "type": "boolean"
         },
         "apercu": {
+          "type": "string"
+        },
+        "tissu": {
           "type": "string"
         }
       }
@@ -971,6 +988,20 @@
     "vuesEditables": {
       "type": "array",
       "description": "Caméras propres au projet, réglables dans l'éditeur (section « Caméras du projet ») : [{ id, libelle }] → config.vues[id] (position, cible, bloquee)"
+    },
+    "tissu": {
+      "type": "object",
+      "description": "Trame textile de la toile (carte de normales répétable)",
+      "properties": {
+        "normale": {
+          "type": "string",
+          "description": "Image de la trame, relative au JSON"
+        },
+        "role": {
+          "type": "string",
+          "description": "Rôle des maillages concernés (défaut : toile)"
+        }
+      }
     }
   },
   "$defs": {

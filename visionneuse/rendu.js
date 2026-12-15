@@ -51,6 +51,8 @@ export const RENDU_DEFAUT = {
   mesuresDeploye: {},
   // sol : répétition de la texture (null = valeur du modèle exporté)
   sol: { echelle: null, relief: 1 },
+  // toile : trame textile (config.tissu.normale), répétitions sur la toile et intensité du relief
+  tissu: { echelle: 14, relief: 1.2 },
   // repères de hauteur : réglages par niveau (niveaux.<id>.*), valeurs par défaut tirées de la config
   niveaux: {},
   hdri: { nom: 'studio', intensite: 1, rotation: 0, fond: 'ciel', flou: 0.6 },
@@ -180,6 +182,7 @@ export class Rendu {
     this.surNiveaux?.(r.niveaux ?? {});
     this.surPoints?.(r.points ?? {});
     this.surSol?.(r.sol ?? {});
+    this.surTissu?.(r.tissu ?? {});
     this.stage.contactDirty = true;
     return r;
   }

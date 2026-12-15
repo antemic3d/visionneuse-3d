@@ -529,7 +529,11 @@
         ],
         "ombre": false
       }
-    ]
+    ],
+    "tissu": {
+      "echelle": 14,
+      "relief": 1.2
+    }
   },
   "variantes": [
     {
@@ -832,5 +836,9 @@
     },
     "duree": 1.3
   },
-  "apercu": "apercu.jpg"
+  "apercu": "apercu.jpg",
+  "tissu": {
+    "normale": "toile_tissu.png",
+    "role": "toile"
+  }
 }

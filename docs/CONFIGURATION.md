@@ -86,6 +86,8 @@ Mesures, repères, points d'intérêt et vigne viennent toujours de `rendu`, com
 
 `sol.echelle` : nombre de répétitions de la texture du sol (1 = posée une fois ; absent ou `null` = valeur exportée du GLB). Le décalage de l'export est recalculé pour garder le même ancrage. `sol.relief` : intensité de la carte de normales du sol (1 = celle du modèle ; Canopée : 2,5).
 
+`tissu.normale` (racine du JSON) : image de trame textile posée en carte de normales sur la toile (rôle `toile`), par exemple `toile_tissu.png` (512 px, répétable). `rendu.tissu.echelle` = répétitions de la trame sur la toile (Canopée : 14, soit des fils d'environ 7 mm), `rendu.tissu.relief` = intensité. Au-delà d'environ 25, la trame devient trop fine pour l'écran et produit du moiré.
+
 `vueMesures` règle le mode Mesure : `{ "vue": "face", "bloquee": true }`. `vue` est un nom de `vues`, une vue
 `{ position, cible }` ou `null` (la caméra reste où elle est) ; `bloquee` vaut `true` par défaut, donc la
 caméra est figée dès qu'on clique sur Mesure. Une vue de `vues` peut aussi porter `"bloquee": true`.

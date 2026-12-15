@@ -226,6 +226,11 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       <label>Relief des cailloux <input type="range" data-k="sol.relief" min="0" max="5" step="0.05"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <p class="aide">Échelle : nombre de répétitions de la texture (1 = posée une fois ; valeur du modèle : ${(+(window.visionneuse?.echelleSolModele ?? 1)).toFixed(1)}). Relief : intensité de la carte de normales (1 = celle du modèle).</p>
     </fieldset>
+    ${window.visionneuse?.aTissu ? `<fieldset><legend>Toile</legend>
+      <label>Échelle du tissu <input type="range" data-k="tissu.echelle" min="1" max="200" step="1"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
+      <label>Relief du tissu <input type="range" data-k="tissu.relief" min="0" max="4" step="0.05"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
+      <p class="aide">Échelle : nombre de répétitions de la trame sur la toile (plus la valeur est haute, plus la trame est fine). Relief : intensité de la trame.</p>
+    </fieldset>` : ''}
     <fieldset><legend>Végétation</legend>
       <label>Opacité de la vigne <input type="range" data-k="vigne.opacite" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <p class="aide">Hors mesures (1 = opaque).</p>
@@ -590,6 +595,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       if (ex.module) complet.module = ex.module;
       if (ex.logo && !String(complet.marque?.logo ?? '').startsWith('data:')) complet.marque = { ...(complet.marque ?? {}), logo: ex.logo };
       if (ex.apercu && complet.apercu) complet.apercu = ex.apercu;
+      if (ex.tissu && complet.tissu) complet.tissu = { ...complet.tissu, normale: ex.tissu };
       if (ex.reglagesAutorises !== undefined) complet.reglagesAutorises = ex.reglagesAutorises;
       delete complet.export; delete complet.publication;
     }

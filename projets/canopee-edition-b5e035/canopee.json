@@ -529,14 +529,19 @@
         ],
         "ombre": false
       }
-    ]
+    ],
+    "tissu": {
+      "echelle": 14,
+      "relief": 1.2
+    }
   },
   "export": {
     "modele": "canopee.glb",
     "theme": "theme.css",
     "logo": "logo.png",
     "reglagesAutorises": false,
-    "apercu": "apercu.jpg"
+    "apercu": "apercu.jpg",
+    "tissu": "toile_tissu.png"
   },
   "variantes": [
     {
@@ -845,5 +850,9 @@
     },
     "duree": 1.3
   },
-  "apercu": "../canopee/apercu.jpg"
+  "apercu": "../canopee/apercu.jpg",
+  "tissu": {
+    "normale": "../canopee/toile_tissu.png",
+    "role": "toile"
+  }
 }
