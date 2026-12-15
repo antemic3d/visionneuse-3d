@@ -411,7 +411,7 @@
     "exposition": 0.76,
     "saturation": 1.85,
     "contraste": 0.82,
-    "luminosite": 1,
+    "luminosite": 1.1,
     "nettete": 0,
     "grain": 0,
     "vigne": {
@@ -540,7 +540,7 @@
         "exposition": 0.76,
         "saturation": 1.85,
         "contraste": 0.82,
-        "luminosite": 1,
+        "luminosite": 1.1,
         "nettete": 0,
         "grain": 0,
         "vigne": {
