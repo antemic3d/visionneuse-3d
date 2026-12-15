@@ -464,7 +464,8 @@
       "largeurX": 0.075
     },
     "sol": {
-      "echelle": 1
+      "echelle": 2.4,
+      "relief": 2.5
     },
     "niveaux": {
       "rognage": {
