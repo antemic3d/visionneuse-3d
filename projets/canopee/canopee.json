@@ -407,12 +407,12 @@
   ],
   "vueInitiale": "generale",
   "rendu": {
-    "toneMapping": "Neutral",
-    "exposition": 1.32,
-    "saturation": 1.47,
-    "contraste": 0.89,
+    "toneMapping": "ACESFilmic",
+    "exposition": 0.87,
+    "saturation": 0,
+    "contraste": 1.18,
     "luminosite": 0.97,
-    "nettete": 0.55,
+    "nettete": 0,
     "grain": 0,
     "vigne": {
       "opacite": 1
