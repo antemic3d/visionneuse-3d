@@ -221,6 +221,10 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
       ${curseur('points.taille', 'Taille du texte', 8, 32, 0.5)}
       <p class="aide">Repères numérotés dans la vue 3D et leurs étiquettes. Le point actif garde la couleur du thème.</p>
     </fieldset>
+    <fieldset><legend>Sol</legend>
+      <label>Échelle de la texture <input type="range" data-k="sol.echelle" min="0.5" max="30" step="0.1"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
+      <p class="aide">Nombre de répétitions de la texture sur le sol (1 = posée une fois ; valeur du modèle : ${(+(window.visionneuse?.echelleSolModele ?? 1)).toFixed(1)}).</p>
+    </fieldset>
     <fieldset><legend>Végétation</legend>
       <label>Opacité de la vigne <input type="range" data-k="vigne.opacite" min="0" max="1" step="0.01"><input type="text" inputmode="decimal" class="saisie" aria-label="Valeur"></label>
       <p class="aide">Hors mesures (1 = opaque).</p>
@@ -436,6 +440,7 @@ export function ouvrirReglages({ rendu, camera, controls, canvas, stage, config 
     let v = chemin(etat(), k);
     // toile déployée : une valeur non modifiée reprend celle de la toile repliée
     if ((v === undefined || v === null || v === '') && k.startsWith('mesuresDeploye.')) v = chemin(etat(), `mesures.${k.slice(15)}`);
+    if ((v === undefined || v === null) && k === 'sol.echelle') v = window.visionneuse?.echelleSolModele ?? 1;
     if ((v === undefined || v === null) && k.startsWith('niveaux.')) {   // repère jamais modifié : valeurs de départ
       v = chemin({ niveaux: window.visionneuse?.defautsNiveaux ?? {} }, k);
       if (v === null && k.endsWith('.coteCouleur')) v = etat().mesures?.couleur;

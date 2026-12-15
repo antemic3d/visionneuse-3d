@@ -49,6 +49,8 @@ export const RENDU_DEFAUT = {
   },
   // mesures de la toile déployée : seulement les valeurs qui diffèrent de la toile repliée
   mesuresDeploye: {},
+  // sol : répétition de la texture (null = valeur du modèle exporté)
+  sol: { echelle: null },
   // repères de hauteur : réglages par niveau (niveaux.<id>.*), valeurs par défaut tirées de la config
   niveaux: {},
   hdri: { nom: 'studio', intensite: 1, rotation: 0, fond: 'ciel', flou: 0.6 },
@@ -177,6 +179,7 @@ export class Rendu {
     this.surMesures?.(r.mesures ?? {});
     this.surNiveaux?.(r.niveaux ?? {});
     this.surPoints?.(r.points ?? {});
+    this.surSol?.(r.sol ?? {});
     this.stage.contactDirty = true;
     return r;
   }

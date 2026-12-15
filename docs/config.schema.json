@@ -777,6 +777,19 @@
         "mesuresDeploye": {
           "type": "object",
           "description": "Réglages des mesures pour la toile déployée : mêmes clés que rendu.mesures, seules les valeurs qui diffèrent ; les autres reprennent rendu.mesures"
+        },
+        "sol": {
+          "type": "object",
+          "properties": {
+            "echelle": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "description": "Répétitions de la texture du sol (1 = posée une fois ; null = valeur du GLB)"
+            }
+          }
         }
       }
     },

@@ -214,6 +214,31 @@ const rendu = new Rendu(stage, renderer, canvas);
 await rendu.appliquer(config.rendu ?? {});
 for (const m of maillages('sol')) { m.castShadow = false; m.receiveShadow = true; }
 
+// Sol : répétition de sa texture. Le GLB porte la répétition du mapping Blender (KHR_texture_transform) ;
+// rendu.sol.echelle la remplace (1 = texture posée une fois), en gardant l'ancrage de l'export.
+const texturesSol = [];
+for (const mat of solMats) {
+  for (const cle of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+    const t = mat[cle];
+    if (!t || texturesSol.some((x) => x.t === t)) continue;
+    texturesSol.push({ t, repeat: t.repeat.clone(), offset: t.offset.clone() });
+  }
+}
+const echelleSolModele = texturesSol[0]?.repeat.x ?? 1;
+function appliquerSol(v = {}) {
+  const e = +v.echelle > 0 ? +v.echelle : null;
+  for (const { t, repeat, offset } of texturesSol) {
+    if (!e) { t.repeat.copy(repeat); t.offset.copy(offset); continue; }
+    const k = e / (repeat.x || 1);
+    t.repeat.set(repeat.x * k, repeat.y * k);
+    // le décalage de l'export vaut -(répétition - 1) : on le recalcule pour la nouvelle répétition
+    const f = (o, r, n) => (Math.abs(r - 1) > 1e-6 ? o * (n - 1) / (r - 1) : o);
+    t.offset.set(f(offset.x, repeat.x, t.repeat.x), f(offset.y, repeat.y, t.repeat.y));
+  }
+}
+rendu.surSol = appliquerSol;
+appliquerSol(rendu.etat.sol);
+
 
 // ---------------------------------------------------------------------------
 // Repères de hauteur (config.niveaux) : un bouton d'outil par niveau
@@ -958,7 +983,7 @@ appliquerEtat();
 allerVue(config.vueInitiale, true);
 if (params.get('point')) activerPoint(params.get('point'));
 $('#chargement').classList.add('fini');
-window.visionneuse = { vueBrute: (v) => (inverserVue ? inverserVue(v) : v), majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour };
+window.visionneuse = { vueBrute: (v) => (inverserVue ? inverserVue(v) : v), majAmbiances, choisirAmbiance, configUrl: configUrl.href, poserTemps, majBascule, stage, camera, controls, config, parNom, deployer, activerPoint, allerVue, anim, etat, niveaux, defautsNiveaux: DEFAUTS_NIVEAUX, construirePoints, pastilles, bloquerCamera, verrou, entrerMesures, toileDeployee, mesuresPour, echelleSolModele };
 window.visionneuse.rendu = rendu;
 
 // Panneau de réglage du rendu (équipe 3D) : #reglages dans l'adresse, jamais dans le paquet client

@@ -524,7 +524,10 @@
         ],
         "ombre": false
       }
-    ]
+    ],
+    "sol": {
+      "echelle": 1
+    }
   },
   "variantes": [
     {

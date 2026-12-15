@@ -83,6 +83,8 @@ Ambiances (`variantes`) : chaque ambiance ne porte que la colorimétrie (`toneMa
 `saturation`, `contraste`, `luminosite`, `nettete`, `grain`), l'environnement (`hdri`) et les `lumieres`.
 Mesures, repères, points d'intérêt et vigne viennent toujours de `rendu`, communs à toutes les ambiances.
 
+`sol.echelle` : nombre de répétitions de la texture du sol (1 = posée une fois ; absent ou `null` = valeur exportée du GLB). Le décalage de l'export est recalculé pour garder le même ancrage.
+
 `vueMesures` règle le mode Mesure : `{ "vue": "face", "bloquee": true }`. `vue` est un nom de `vues`, une vue
 `{ position, cible }` ou `null` (la caméra reste où elle est) ; `bloquee` vaut `true` par défaut, donc la
 caméra est figée dès qu'on clique sur Mesure. Une vue de `vues` peut aussi porter `"bloquee": true`.
