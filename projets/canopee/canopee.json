@@ -468,8 +468,8 @@
       "relief": 2.5
     },
     "tissu": {
-      "echelle": 17,
-      "relief": 0.55
+      "echelle": 36,
+      "relief": 0.35
     },
     "niveaux": {
       "rognage": {
@@ -601,8 +601,8 @@
           "relief": 2.5
         },
         "tissu": {
-          "echelle": 17,
-          "relief": 0.55
+          "echelle": 36,
+          "relief": 0.35
         },
         "niveaux": {
           "rognage": {
