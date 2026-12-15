@@ -407,12 +407,12 @@
   ],
   "vueInitiale": "generale",
   "rendu": {
-    "toneMapping": "ACESFilmic",
-    "exposition": 0.75,
-    "saturation": 1.48,
-    "contraste": 0.85,
+    "toneMapping": "Neutral",
+    "exposition": 1.32,
+    "saturation": 1.47,
+    "contraste": 0.89,
     "luminosite": 0.97,
-    "nettete": 0,
+    "nettete": 0.55,
     "grain": 0,
     "vigne": {
       "opacite": 1
@@ -463,6 +463,9 @@
       "longueurEtiquetteX": 0,
       "largeurX": 0.075
     },
+    "sol": {
+      "echelle": 1
+    },
     "niveaux": {
       "rognage": {
         "coteCouleur": "#325912",
@@ -497,6 +500,7 @@
       "fond": "ciel",
       "flou": 0.51
     },
+    "couleurFond": "#f4f2ec",
     "lumieres": [
       {
         "id": "soleil",
@@ -524,11 +528,7 @@
         ],
         "ombre": false
       }
-    ],
-    "sol": {
-      "echelle": 1,
-      "relief": 2.5
-    }
+    ]
   },
   "variantes": [
     {
