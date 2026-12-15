@@ -408,10 +408,10 @@
   "vueInitiale": "generale",
   "rendu": {
     "toneMapping": "ACESFilmic",
-    "exposition": 0.76,
-    "saturation": 1.85,
-    "contraste": 0.82,
-    "luminosite": 1.1,
+    "exposition": 0.56,
+    "saturation": 1.51,
+    "contraste": 0.75,
+    "luminosite": 1.21,
     "nettete": 0.45,
     "grain": 0,
     "vigne": {
@@ -512,11 +512,11 @@
         "nom": "Soleil",
         "type": "soleil",
         "couleur": "#ffffff",
-        "intensite": 1.75,
+        "intensite": 1.9,
         "position": [
-          2.27,
+          0.693,
           2.886,
-          3.603
+          0.636
         ],
         "ombre": true
       },
@@ -549,10 +549,10 @@
       "nom": "Ambiance lumineuse",
       "rendu": {
         "toneMapping": "ACESFilmic",
-        "exposition": 0.76,
-        "saturation": 1.85,
-        "contraste": 0.82,
-        "luminosite": 1.1,
+        "exposition": 0.56,
+        "saturation": 1.51,
+        "contraste": 0.75,
+        "luminosite": 1.21,
         "nettete": 0.45,
         "grain": 0,
         "vigne": {
@@ -653,11 +653,11 @@
             "nom": "Soleil",
             "type": "soleil",
             "couleur": "#ffffff",
-            "intensite": 1.75,
+            "intensite": 1.9,
             "position": [
-              2.27,
+              0.693,
               2.886,
-              3.603
+              0.636
             ],
             "ombre": true
           },
