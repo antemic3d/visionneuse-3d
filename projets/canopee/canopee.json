@@ -537,9 +537,9 @@
       "nom": "Ambiance lumineuse",
       "rendu": {
         "toneMapping": "ACESFilmic",
-        "exposition": 0.87,
-        "saturation": 0,
-        "contraste": 1.18,
+        "exposition": 0.75,
+        "saturation": 1.48,
+        "contraste": 0.85,
         "luminosite": 0.97,
         "nettete": 0,
         "grain": 0,
@@ -655,8 +655,7 @@
             ],
             "ombre": false
           }
-        ],
-        "couleurFond": "#f4f2ec"
+        ]
       }
     },
     {
