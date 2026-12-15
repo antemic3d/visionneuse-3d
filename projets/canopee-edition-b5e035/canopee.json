@@ -464,7 +464,7 @@
       "largeurX": 0.075
     },
     "sol": {
-      "echelle": 1.9,
+      "echelle": 1.5,
       "relief": 2.5
     },
     "niveaux": {
@@ -842,7 +842,8 @@
           0.046
         ]
       }
-    }
+    },
+    "duree": 1.3
   },
   "apercu": "../canopee/apercu.jpg"
 }
